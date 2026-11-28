@@ -1,14 +1,14 @@
 <div align="center">
 
-<a href="https://eldobrowser.com">
-  <img src="docs/hero-banner.png" alt="ELDO — One Human. A Full Company. On Autopilot." width="100%" />
+<a href="https://github.com/sujin777/eldo_sj">
+  <img src="docs/hero-banner.png" alt="eldo_sj by sujin777 — Personal AI Browser & Assistant" width="100%" />
 </a>
 
 <br />
 <br />
 
 <p>
-  <a href="#installation--quick-start"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo_sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Install via npx sujin777/eldo_sj" /></a>
+  <a href="#installation--quick-start"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo__sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Install via npx sujin777/eldo_sj" /></a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-141210?style=for-the-badge&logo=node.js&logoColor=F4CE86" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Zero_npm_deps-MIT-141210?style=for-the-badge&labelColor=0B0A09&color=141210" alt="Zero npm deps MIT" />
 </p>
@@ -16,8 +16,8 @@
 <p>
   <strong>English</strong> &nbsp;·&nbsp;
   <a href="README.ko.md">한국어</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sujin777/eldo_sj">GitHub</a> &nbsp;·&nbsp;
-  <a href="https://eldobrowser.com">eldobrowser.com</a>
+  <a href="https://github.com/sujin777/eldo_sj">sujin777/eldo_sj</a> &nbsp;·&nbsp;
+  <a href="https://github.com/sujin777">@sujin777</a>
 </p>
 
 <br />
@@ -171,9 +171,10 @@ npx sujin777/eldo_sj mobile --port 8765
 npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
 ```
 
-### 3. Service Login, Multi-Account Profiles & Chrome Bookmark Import
+### 3. Service Login, Google Email Display, Multi-Account Profiles & Chrome Bookmark Import
 ```bash
 npx sujin777/eldo_sj auth status
+npx sujin777/eldo_sj google --refresh   # Shows logged-in Google email & working myaccount/wallet/passwords links
 npx sujin777/eldo_sj login youtube
 npx sujin777/eldo_sj profile create work --desc "Work account"
 npx sujin777/eldo_sj profile use work
@@ -290,5 +291,5 @@ console.log({ readyCount, total, spaces });
 <br />
 
 <div align="center">
-  <sub><b>ELDO</b> · Crafted by <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a> &amp; <a href="https://www.aicitybuilders.com">AI City Builders</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="LICENSE">MIT</a></sub>
+  <sub><b>eldo_sj</b> · Maintained by <a href="https://github.com/sujin777">@sujin777</a> (<a href="https://github.com/sujin777/eldo_sj">sujin777/eldo_sj</a>) · Based on ELDO by <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="LICENSE">MIT</a></sub>
 </div>

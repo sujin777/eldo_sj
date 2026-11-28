@@ -1,14 +1,14 @@
 <div align="center">
 
-<a href="https://eldobrowser.com">
-  <img src="docs/hero-banner.png" alt="ELDO — One Human. A Full Company. On Autopilot." width="100%" />
+<a href="https://github.com/sujin777/eldo_sj">
+  <img src="docs/hero-banner.png" alt="eldo_sj by sujin777 — 개인용 AI 브라우저 & 비서" width="100%" />
 </a>
 
 <br />
 <br />
 
 <p>
-  <a href="#설치-방법-및-빠른-시작"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo_sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="npx sujin777/eldo_sj 설치" /></a>
+  <a href="#설치-방법-및-빠른-시작"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo__sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="npx sujin777/eldo_sj 설치" /></a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-141210?style=for-the-badge&logo=node.js&logoColor=F4CE86" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Zero_npm_deps-MIT-141210?style=for-the-badge&labelColor=0B0A09&color=141210" alt="Zero npm deps MIT" />
 </p>
@@ -16,8 +16,8 @@
 <p>
   <a href="README.md">English</a> &nbsp;·&nbsp;
   <strong>한국어</strong> &nbsp;·&nbsp;
-  <a href="https://github.com/sujin777/eldo_sj">GitHub</a> &nbsp;·&nbsp;
-  <a href="https://eldobrowser.com">eldobrowser.com</a>
+  <a href="https://github.com/sujin777/eldo_sj">sujin777/eldo_sj</a> &nbsp;·&nbsp;
+  <a href="https://github.com/sujin777">@sujin777</a>
 </p>
 
 <br />
@@ -199,10 +199,11 @@ npx sujin777/eldo_sj mobile --port 8765
    npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
    ```
 
-### 3. 서비스 로그인 · 멀티 계정 프로필 · 크롬 즐겨찾기 가져오기
+### 3. 서비스 로그인 · Google 이메일 표시 · 멀티 계정 프로필 · 크롬 즐겨찾기 가져오기
 ```bash
-# 1단계: 서비스별 로그인 상태 확인 & 원클릭 로그인 열기 (비밀번호는 직접 입력)
+# 1단계: 서비스별 로그인 상태 확인 · 로그인된 Google 이메일 표시 & 원클릭 로그인 열기 (비밀번호는 직접 입력)
 npx sujin777/eldo_sj auth status
+npx sujin777/eldo_sj google --refresh   # 로그인된 Google 이메일 및 계정·월렛·비밀번호 관리자 정상 링크 표시
 npx sujin777/eldo_sj login youtube
 npx sujin777/eldo_sj login naver
 
@@ -302,5 +303,5 @@ npx sujin777/eldo_sj probe --json
 <br />
 
 <div align="center">
-  <sub><b>ELDO</b> · Crafted by <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a> &amp; <a href="https://www.aicitybuilders.com">AI City Builders</a> · <a href="CONTRIBUTING.md">기여하기</a> · <a href="LICENSE">MIT</a></sub>
+  <sub><b>eldo_sj</b> · Maintained by <a href="https://github.com/sujin777">@sujin777</a> (<a href="https://github.com/sujin777/eldo_sj">sujin777/eldo_sj</a>) · Based on ELDO by <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a> · <a href="CONTRIBUTING.md">기여하기</a> · <a href="LICENSE">MIT</a></sub>
 </div>
