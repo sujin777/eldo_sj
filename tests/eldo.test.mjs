@@ -49,6 +49,15 @@ import {
   classifyBenchmarkPage,
   formatBenchmarkMarkdown,
 } from "../sdk/eldo-benchmark.mjs";
+import {
+  addCalendarEvent,
+  listCalendarEvents,
+  deleteCalendarEvent,
+  exportCalendarIcs,
+  parseKoreanCalendarIntent,
+  checkWakeWord,
+  verifyAndExecuteVoiceCommand,
+} from "../sdk/eldo-voice.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(ROOT, "bin", "eldo.mjs");
@@ -868,4 +877,120 @@ test("21-platform monetization benchmark registry, classifier, and CLI dry-run w
   const dry = runCli(["benchmark", "--dry-run", "--json"]);
   assert.equal(dry.status, 0, dry.stderr);
   assert.equal(JSON.parse(dry.stdout).count, 21);
+});
+
+test("Owner Voice Guard (SpeechBrain ECAPA-TDNN pipeline), Replay-Attack defense, and Calendar CRUD work end-to-end", async () => {
+  const tmpRoot = makeTempDir("eldo-voice-cal-");
+  const assistantHome = join(tmpRoot, "assistant");
+  const browserHome = join(tmpRoot, "browser");
+  const voiceDir = join(assistantHome, "voice");
+  mkdirSync(browserHome, { recursive: true });
+
+  // 1) Korean calendar intent parser & replay-attack wake word guard
+  const fixedNow = new Date(2026, 10, 29, 9, 0, 0); // 2026-11-29
+  const addIntent = parseKoreanCalendarIntent("엘도, 내일 오후 3시에 치과 예약 일정 추가해줘", fixedNow);
+  assert.equal(addIntent.intent, "calendar_add");
+  assert.equal(addIntent.calendar.date, "2026-11-30");
+  assert.equal(addIntent.calendar.startTime, "15:00");
+  assert.match(addIntent.calendar.title, /치과/);
+
+  const delIntent = parseKoreanCalendarIntent("엘도, 치과 일정 지워줘", fixedNow);
+  assert.equal(delIntent.intent, "calendar_delete");
+  assert.match(delIntent.calendar.query, /치과/);
+
+  assert.equal(checkWakeWord("엘도, 오늘 일정 보여줘", ["엘도", "eldo"], fixedNow).matched, true);
+  assert.equal(checkWakeWord("그냥 일정 다 지워줘", ["엘도", "eldo"], fixedNow).matched, false);
+
+  // 2) Direct Calendar CRUD + Google Calendar URL + ICS export
+  const added = addCalendarEvent({ title: "치과 예약", date: "2026-11-30", startTime: "15:00", location: "강남" }, { assistantHome });
+  assert.equal(added.ok, true);
+  assert.match(added.event.googleCalendarUrl, /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
+  assert.equal(listCalendarEvents({ assistantHome }).count, 1);
+  assert.match(exportCalendarIcs({ assistantHome }), /BEGIN:VCALENDAR/);
+  assert.equal(deleteCalendarEvent("치과", { assistantHome }).deletedCount, 1);
+  assert.equal(listCalendarEvents({ assistantHome }).count, 0);
+
+  // 3) Mobile PWA HTTP Security Gate: Imposter BLOCKED (403) -> Replay BLOCKED (403) -> Owner ALLOWED (200)
+  let mockOwnerVerified = false;
+  const srv = await startMobileServer({
+    host: "127.0.0.1",
+    port: 0,
+    home: browserHome,
+    assistantHome,
+    voiceDir,
+    pin: "654321",
+    voiceVerifierOverride: async ({ threshold }) => ({
+      ok: true,
+      verified: mockOwnerVerified,
+      score: mockOwnerVerified ? 0.84 : 0.11,
+      threshold,
+      engine: "speechbrain-ecapa-tdnn",
+      model: "speechbrain/spkrec-ecapa-voxceleb",
+      reason: mockOwnerVerified ? "OWNER_VERIFIED" : "SPEAKER_MISMATCH",
+    }),
+  });
+
+  try {
+    const base = `http://127.0.0.1:${srv.port}`;
+    const pairRes = await fetch(`${base}/api/pair`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: "654321" }),
+    });
+    const cookie = pairRes.headers.get("set-cookie").split(";")[0];
+
+    const dummyWav = Buffer.from("RIFF0000WAVEfmt ").toString("base64");
+
+    // Gate 1: Imposter voice MUST be blocked with HTTP 403
+    mockOwnerVerified = false;
+    const imposterRes = await fetch(`${base}/api/voice/command`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ audioBase64: dummyWav, transcriptHint: "엘도, 내일 오후 2시 팀 미팅 일정 추가해줘" }),
+    });
+    assert.equal(imposterRes.status, 403);
+    const imposterJson = await imposterRes.json();
+    assert.equal(imposterJson.blocked, true);
+    assert.equal(imposterJson.stage, "speaker_verification");
+    assert.equal(listCalendarEvents({ assistantHome }).count, 0);
+
+    // Gate 2: Owner voice WITHOUT wake word MUST be blocked by Replay-Attack guard (403)
+    mockOwnerVerified = true;
+    const replayRes = await fetch(`${base}/api/voice/command`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ audioBase64: dummyWav, transcriptHint: "내일 오후 2시 팀 미팅 일정 추가해줘" }),
+    });
+    assert.equal(replayRes.status, 403);
+    const replayJson = await replayRes.json();
+    assert.equal(replayJson.stage, "replay_guard");
+
+    // Gate 3: Owner voice WITH wake word PASSES and creates calendar event (200)
+    const ownerRes = await fetch(`${base}/api/voice/command`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ audioBase64: dummyWav, transcriptHint: "엘도, 내일 오후 2시 팀 미팅 일정 추가해줘" }),
+    });
+    assert.equal(ownerRes.status, 200);
+    const ownerJson = await ownerRes.json();
+    assert.equal(ownerJson.ok, true);
+    assert.equal(ownerJson.intent, "calendar_add");
+
+    const calRes = await fetch(`${base}/api/calendar`, { headers: { cookie } });
+    const calJson = await calRes.json();
+    assert.equal(calJson.count, 1);
+    assert.match(calJson.events[0].title, /팀 미팅/);
+
+    const icsRes = await fetch(`${base}/api/calendar.ics`, { headers: { cookie } });
+    assert.equal(icsRes.status, 200);
+    assert.match(await icsRes.text(), /SUMMARY:팀 미팅/);
+
+    // Verify Browser HTML renders SpeechBrain Voice Guard & Calendar UI
+    const html = await (await fetch(`${base}/`)).text();
+    assert.match(html, /SpeechBrain ECAPA-TDNN/);
+    assert.match(html, /tab-voice/);
+  } finally {
+    await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });

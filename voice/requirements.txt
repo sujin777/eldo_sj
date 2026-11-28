@@ -1,0 +1,14 @@
+# ELDO Owner Voice Guard — SpeechBrain (ECAPA-TDNN) + Gemini Audio Backend
+# Install with: pip install -r voice/requirements.txt
+torch>=2.1.0
+torchaudio>=2.1.0
+speechbrain>=1.0.0
+soundfile>=0.12.1
+numpy>=1.24.0
+fastapi>=0.110.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9
+google-genai>=1.0.0
+# Optional: Google Calendar API OAuth sync
+# google-api-python-client>=2.120.0
+# google-auth-oauthlib>=1.2.0

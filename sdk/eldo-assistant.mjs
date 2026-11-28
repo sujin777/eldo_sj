@@ -28,6 +28,13 @@ import { pathToFileURL } from "node:url";
 import { probeEldo, createEldoClient, resolveEldoHome } from "./eldo-client.mjs";
 import { startBrowser, resolveConnectAiHome } from "./eldo-browser.mjs";
 import { checkAuthStatus, listProfiles, resolveProfileDir } from "./eldo-auth.mjs";
+import {
+  listCalendarEvents,
+  addCalendarEvent,
+  deleteCalendarEvent,
+  parseKoreanCalendarIntent,
+  getVoiceGuardStatus,
+} from "./eldo-voice.mjs";
 
 const TOPIC_RE = /^[a-zA-Z0-9._-]{1,48}$/;
 
@@ -399,6 +406,64 @@ export async function loadAssistantTools({ home, connectAiHome, assistantHome } 
   });
 
   register({
+    name: "calendar_list",
+    source: "builtin",
+    description: "List personal calendar events (filterable by date YYYY-MM-DD or keyword query).",
+    parameters: {
+      type: "object",
+      properties: { date: { type: "string" }, query: { type: "string" } },
+    },
+    async run({ date = "", query = "" } = {}) {
+      return listCalendarEvents({ date, query, assistantHome: ws.dir });
+    },
+  });
+
+  register({
+    name: "calendar_add",
+    source: "builtin",
+    description: "Add an event to ELDO calendar and generate a 1-click Google Calendar link.",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        date: { type: "string" },
+        startTime: { type: "string" },
+        endTime: { type: "string" },
+        location: { type: "string" },
+        notes: { type: "string" },
+      },
+      required: ["title"],
+    },
+    async run(args) {
+      return addCalendarEvent({ ...args, source: "assistant" }, { assistantHome: ws.dir });
+    },
+  });
+
+  register({
+    name: "calendar_delete",
+    source: "builtin",
+    description: "Delete a calendar event by ID or title keyword (and optional date).",
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string" }, date: { type: "string" } },
+      required: ["query"],
+    },
+    async run({ query, date = "" }) {
+      return deleteCalendarEvent(query, { date, assistantHome: ws.dir });
+    },
+  });
+
+  register({
+    name: "voice_guard_status",
+    source: "builtin",
+    description: "Check SpeechBrain (ECAPA-TDNN) owner speaker verification status and enrollment.",
+    parameters: { type: "object", properties: {} },
+    async run() {
+      return getVoiceGuardStatus({ assistantHome: ws.dir });
+    },
+  });
+
+  register({
     name: "approval_answer",
     source: "builtin",
     description: "Approve or reject a pending ELDO browser HITL approval request.",
@@ -564,8 +629,41 @@ async function runOfflineAssistant(message, tools) {
     };
   }
 
+  // Calendar CRUD (natural Korean calendar add / list / delete)
+  const calParsed = parseKoreanCalendarIntent(text);
+  if (calParsed.intent === "calendar_add") {
+    const res = await runTool("calendar_add", calParsed.calendar);
+    const ev = res.event;
+    return {
+      reply: `📅 일정을 등록했어요:\n- **${ev.title}** (${ev.date}${ev.startTime ? ` ${ev.startTime}` : ""})\n- Google 캘린더 바로가기: ${ev.googleCalendarUrl}`,
+      toolCalls,
+    };
+  }
+  if (calParsed.intent === "calendar_delete") {
+    const res = await runTool("calendar_delete", {
+      query: calParsed.calendar.query || calParsed.calendar.title || "",
+      date: calParsed.calendar.date || "",
+    });
+    return {
+      reply: res.deletedCount > 0
+        ? `🗑️ 일정 ${res.deletedCount}건을 삭제했어요: ${res.deleted.map((e) => `${e.title} (${e.date})`).join(", ")}`
+        : `삭제할 일정을 찾지 못했어요.`,
+      toolCalls,
+    };
+  }
+  if (calParsed.intent === "calendar_list" && !/예약\s*작업|루틴|cron/i.test(text)) {
+    const res = await runTool("calendar_list", {
+      date: calParsed.calendar.date || "",
+      query: calParsed.calendar.query || "",
+    });
+    const lines = res.events.length
+      ? res.events.map((e) => `- ${e.date}${e.startTime ? ` ${e.startTime}` : ""} · **${e.title}**`)
+      : ["등록된 일정이 아직 없어요. `내일 오후 3시 치과 일정 추가해줘`처럼 말해 보세요!"];
+    return { reply: `📅 일정 목록 (${res.events.length}건):\n${lines.join("\n")}`, toolCalls };
+  }
+
   // Schedule list / add
-  if (/예약|일정|루틴|스케줄|schedule|cron/i.test(text)) {
+  if (/예약|루틴|schedule|cron/i.test(text)) {
     const res = await runTool("schedule_list");
     const lines = res.schedules.length
       ? res.schedules.map((s) => `- \`${s.id}\` [${s.cron}] **${s.title}**`)

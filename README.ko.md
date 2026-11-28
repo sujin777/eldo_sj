@@ -223,6 +223,36 @@ npx sujin777/eldo_sj benchmark
 
 <br />
 
+### 4. 본인 목소리 인증 (SpeechBrain ECAPA-TDNN) · 음성 지시 · 일정 관리
+
+ELDO 브라우저 및 스마트폰 Mobile PWA(`🎙️ 음성·일정` 탭, 툴바 팝업 **「🎙️ 본인 음성 지시 · 일정 관리」**)에 **본인 목소리만 통과하는 3단계 화자 인증(Speaker Verification) 파이프라인**을 기본 내장했습니다.
+
+1. **사전 등록 (Enrollment)**: 브라우저에서 `navigator.mediaDevices.getUserMedia`로 16kHz 모노 `.wav` 음성을 5~10초 녹음 → **`SpeechBrain (ECAPA-TDNN, speechbrain/spkrec-ecapa-voxceleb)`** 모델이 192차원 성문 임베딩 벡터를 추출해 로컬(`~/.connect-ai/assistant/voice/`)에 안전하게 저장합니다.
+2. **1차 관문 (본인 화자 검증)**: 음성 지시 시 전송된 `.wav`의 코사인 유사도(기본 `0.35`, 조절 가능)를 계산해 **기준 미만(타인 목소리)이면 HTTP 403으로 즉시 차단**합니다.
+3. **2차 관문 (리플레이 공격 방어 + Gemini 오디오 직접 입력 + 일정·브라우저 실행)**:
+   - 호출어(`엘도`, `eldo`, `오늘` 또는 오늘 날짜) 검사로 녹음 파일 우회(Replay Attack)를 방지합니다.
+   - 통과된 `.wav`를 별도 STT 없이 **Gemini API(`gemini-2.5-flash`)에 직접 전달**해 일정 추가·조회·삭제 및 ELDO 브라우저·AI 비서 지시를 한 번에 실행합니다. (`GEMINI_API_KEY`가 없어도 로컬 한국어 일정 파서로 즉시 동작)
+   - 등록된 일정은 `~/.connect-ai/assistant/calendar.json`에 보존되며, **Google 캘린더 1클릭 등록 링크** 및 **`.ics` 내보내기**를 지원합니다.
+
+```bash
+# SpeechBrain (ECAPA-TDNN) 설치 및 모델 워밍업
+npx sujin777/eldo_sj voice setup
+npx sujin777/eldo_sj voice status
+
+# (선택) 상주형 고속 화자 검증 서버 실행 (매 요청 ~50~200ms)
+npx sujin777/eldo_sj voice serve --port 8766
+
+# ELDO 브라우저 / 스마트폰에서 음성 등록·지시·일정 관리 열기
+npx sujin777/eldo_sj mobile --port 8765   # 브라우저에서 http://127.0.0.1:8765/#voice
+
+# 터미널에서 일정 직접 관리
+npx sujin777/eldo_sj calendar add "팀 미팅" --date 2026-11-30 --time 15:00
+npx sujin777/eldo_sj calendar list
+npx sujin777/eldo_sj calendar delete "팀 미팅"
+```
+
+<br />
+
 ## 21종 실전 수익화 자동화 플랫폼 실측 테스트 결과 (`2026-11-29`)
 
 Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCHA 우회 없이 정직하게 실행) 기준 실측 결과입니다.  
@@ -274,7 +304,11 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - 개인 워크스페이스(`SOUL.md` · `USER.md` · `MEMORY.md` · `HEARTBEAT.md` · `sessions/*.jsonl` · `plugins/*.mjs` 드롭인 확장) + Ollama/OpenAI/OpenRouter/Offline 모드 지원
   - Wi-Fi 6자리 PIN 보안 페어링 **스마트폰 Mobile PWA**(`eldo mobile` · `Run.bat`) 및 PC 모바일 뷰포트 모드(`eldo start --mobile`)
 - **원천 저장소(`sujin777/eldo` `e4a1385`) 동기화 & 21종 벤치마크 러너 추가**:
-  - `three` AI 직원 누락 `install` 인자 반영, Windows Node 26 `DEP0190` 경고 제거, `eldo benchmark` 21종 자동화 테스트 러너 및 단위 테스트 18종 완비
+  - `three` AI 직원 누락 `install` 인자 반영, Windows Node 26 `DEP0190` 경고 제거, `eldo benchmark` 21종 자동화 테스트 러너 추가
+- **본인 목소리 보안 인증 (`SpeechBrain ECAPA-TDNN`) · Gemini 오디오 · 일정 관리 통합**:
+  - `voice/speaker_guard.py` (`speechbrain/spkrec-ecapa-voxceleb` 192차원 성문 벡터 + FastAPI 고속 서버/CLI + `google-genai` 오디오 직접 입력)
+  - `sdk/eldo-voice.mjs` (3단계 화자 검증 파이프라인, 리플레이 공격 호출어 방어, 감사 로그 `audit.jsonl`, 영구 일정 저장소 `calendar.json`, Google 캘린더 원클릭 링크, `.ics` 내보내기)
+  - 브라우저 16kHz PCM→WAV 녹음기 · 실시간 마이크 레벨 미터 · `🎙️ 음성·일정` 탭 · 확장 팝업 바로가기 및 단위 테스트 19종(`npm test`) 전량 통과
 
 </details>
 
