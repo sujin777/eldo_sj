@@ -59,6 +59,11 @@ import {
   runAssistantTurn,
 } from "../sdk/eldo-assistant.mjs";
 import { startMobileServer } from "../sdk/eldo-mobile.mjs";
+import {
+  listBenchmarkPlatforms,
+  runLiveBenchmark,
+  formatBenchmarkMarkdown,
+} from "../sdk/eldo-benchmark.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -182,6 +187,7 @@ const VALUE_FLAGS = new Set([
   "--team", "--dir", "--agent", "--ref", "--timeout", "--mode", "--url",
   "--profile", "--browser", "--source-profile", "--folder", "--desc", "--description",
   "--topic", "--port", "--host", "--provider", "--model", "--base-url", "--cron", "--title", "--tag",
+  "--category", "--ids", "--wait",
 ]);
 
 function detectAgentDirs(env = process.env, home = homedir()) {
@@ -1314,6 +1320,68 @@ async function cmdMobile() {
   });
 }
 
+async function cmdBenchmark() {
+  const category = flagVal("--category") || null;
+  const idsRaw = flagVal("--ids");
+  const ids = idsRaw ? idsRaw.split(",").map((s) => s.trim()).filter(Boolean) : null;
+  const dryRun = hasFlag("--dry-run");
+  const json = hasFlag("--json");
+  const markdown = hasFlag("--markdown");
+  const mode = flagVal("--mode") || "ext";
+  const waitMs = Number(flagVal("--wait")) || 2500;
+
+  const platforms = listBenchmarkPlatforms({ category, ids });
+  if (dryRun) {
+    if (json) {
+      console.log(JSON.stringify({ dryRun: true, count: platforms.length, platforms }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`ELDO 21-PLATFORM BENCHMARK PLAN (DRY RUN) — ${platforms.length} selected`, { accent: true }));
+    for (const p of platforms) {
+      console.log(railLine(`${gold("◆")} ${padRight(bold(goldHi(p.id)), 18)} ${padRight(white(p.nameKo), 28)} ${dim(p.url)}`, { accent: true }));
+    }
+    console.log("");
+    return;
+  }
+
+  if (!json && !markdown) {
+    header();
+    console.log(sectionHeader(`RUNNING ELDO LIVE BENCHMARK (${platforms.length} PLATFORMS)`, { accent: true }));
+  }
+
+  const report = await runLiveBenchmark({
+    category,
+    ids,
+    mode,
+    waitMs,
+    onProgress: (entry, done, total) => {
+      if (!json && !markdown) {
+        const badge = entry.outcome === "PASS"
+          ? ok("✓ PASS ")
+          : entry.outcome === "HANDOFF_LOGIN"
+            ? amber("◐ LOGIN")
+            : entry.outcome === "BLOCKED_CHALLENGE"
+              ? amber("! BLOCK")
+              : dim("× ERROR");
+        console.log(railLine(`[${String(done).padStart(2, "0")}/${total}] ${badge} ${padRight(white(entry.nameKo), 26)} ${dim(`${entry.ms ?? "-"}ms · ${entry.reason}`)}`, { accent: true }));
+      }
+    },
+  });
+
+  if (json) {
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+  if (markdown) {
+    console.log(formatBenchmarkMarkdown(report));
+    return;
+  }
+  console.log(railLine("", { accent: true }));
+  console.log(railLine(`${bold(white("Summary:"))} ${ok(`${report.counts.pass}/${report.counts.total} PASS`)} · ${amber(`${report.counts.handoffLogin} LOGIN`)} · ${amber(`${report.counts.blockedChallenge} BLOCKED`)} · ${dim(`${report.counts.error} ERROR`)} (${(report.durationMs / 1000).toFixed(1)}s)`, { accent: true }));
+  console.log("");
+}
+
 function cmdDownload() {
   header();
   console.log(sectionHeader("DOWNLOAD ELDO — ONE HUMAN. A FULL COMPANY. ON AUTOPILOT.", { accent: true }));
@@ -1383,6 +1451,7 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("import [list|bookmarks] [--browser]"), 40)} ${soft("Import Chrome/Edge/Brave bookmarks into ELDO cleanly")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("assistant [init|chat|memory|plugins]"), 40)} ${soft("Nanobot-style extensible personal AI assistant CLI")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("mobile|webui [--port 8765]"), 40)} ${soft("Start smartphone-ready Mobile PWA & PIN-paired remote UI")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("benchmark [--category|--dry-run|--json]"), 40)} ${soft("Run 21 monetization platform automation benchmark in ELDO")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 14 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 40)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("prompts [--browser|--studio|--ready]"), 40)} ${soft("Print copy-paste trigger prompts from SKILL.md")}`, { accent: true }));
@@ -1420,6 +1489,7 @@ switch (cmd) {
   case "import": cmdImport(); break;
   case "assistant": case "ai": await cmdAssistant(); break;
   case "mobile": case "webui": await cmdMobile(); break;
+  case "benchmark": case "bench": await cmdBenchmark(); break;
   case "list": cmdList(); break;
   case "info": cmdInfo(); break;
   case "prompts": cmdPrompts(); break;

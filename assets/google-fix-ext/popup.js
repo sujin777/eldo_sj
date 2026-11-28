@@ -13,6 +13,11 @@ document.getElementById("loginBtn").addEventListener("click", () => {
   openTab("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmyaccount.google.com%2F");
 });
 
+document.getElementById("dashBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  openTab("http://127.0.0.1:8765/");
+});
+
 chrome.runtime.sendMessage({ type: "ELDO_GET_ACCOUNT" }, (res) => {
   const acct = res?.account;
   const badge = document.getElementById("statusBadge");

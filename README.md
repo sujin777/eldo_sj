@@ -180,7 +180,54 @@ npx sujin777/eldo_sj profile create work --desc "Work account"
 npx sujin777/eldo_sj profile use work
 npx sujin777/eldo_sj import list
 npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles
+npx sujin777/eldo_sj benchmark --dry-run
+npx sujin777/eldo_sj benchmark
 ```
+
+<br />
+
+## 21-Platform Monetization Automation Benchmark (`2026-11-29`)
+
+Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`, zero CAPTCHA/WAF bypassing):  
+**Summary: `18 / 21 PASS` · `1 BLOCKED_CHALLENGE` (respectfully stopped) · `2 ERROR`**
+
+| # | Category | Platform | Result | Latency(ms) | Notes |
+| :--- | :--- | :--- | :--- | ---: | :--- |
+| 1 | E-commerce | **Coupang** | ⚠️ Error | 4834 | Empty initial render (0 chars) |
+| 2 | E-commerce | **Amazon US Best Sellers** | ⚠️ Error | 522 | `net::ERR_ABORTED` on initial navigation |
+| 3 | E-commerce | **Naver DataLab Shopping** | ✅ Pass | 3756 | 1,287 chars · 272 links |
+| 4 | E-commerce | **Google Trends KR** | ✅ Pass | 4555 | 1,882 chars · 11 links |
+| 5 | Creator & SNS | **YouTube Studio** | ✅ Pass | 3634 | Logged-in session access (13 links) |
+| 6 | Creator & SNS | **YouTube Keyword Search** | ✅ Pass | 6399 | 1,986 chars · 84 links |
+| 7 | Creator & SNS | **YouTube Comments** | ✅ Pass | 4379 | Live access + comment posting verified |
+| 8 | Creator & SNS | **X (Twitter)** | ✅ Pass | 5776 | 244 chars · 17 links |
+| 9 | Creator & SNS | **Naver Blog** | ✅ Pass | 3629 | 89,034 chars · 236 links |
+| 10 | Creator & SNS | **Threads** | ✅ Pass | 5506 | 843 chars · 29 links (1-time login for posting) |
+| 11 | Creator & SNS | **Instagram** | ✅ Pass | 4344 | 715 chars · 18 links (1-time login for posting) |
+| 12 | Creator & SNS | **Reddit** | ✅ Pass | 3192 | 238 chars · 6 links |
+| 13 | Freelance & B2B | **Kmong** | ✅ Pass | 3696 | 5,402 chars · 134 links |
+| 14 | Freelance & B2B | **Wishket** | ✅ Pass | 5686 | 3,705 chars · 64 links |
+| 15 | Freelance & B2B | **Bizinfo (기업마당)** | ✅ Pass | 3228 | 2,128 chars · 86 links |
+| 16 | Freelance & B2B | **K-Startup** | ✅ Pass | 5999 | 6,147 chars · 185 links |
+| 17 | Freelance & B2B | **Gumroad Discover** | ✅ Pass | 4510 | 3,903 chars · 101 links |
+| 18 | Freelance & B2B | **Product Hunt** | 🛡️ Challenge | 3540 | Anti-bot challenge detected (stopped cleanly) |
+| 19 | Freelance & B2B | **Google Docs** | ✅ Pass | 8750 | Logged-in session access (1,594 chars) |
+| 20 | Freelance & B2B | **Hometax (Korea)** | ✅ Pass | 5390 | Loaded cleanly (HITL hand-off for auth) |
+| 21 | Freelance & B2B | **Obsidian Markdown Clip** | ✅ Pass | 3246 | 2,338 chars · 47 links |
+
+<details>
+<summary><b>Full Changelog (v1.2.0 → v1.3.0)</b></summary>
+
+<br />
+
+- **Automation-Hardened SDK & CLI**: Structured `EldoError`, live HTTP `/api/health` probe (`probeEldo` / `eldo probe`), client policy guardrails (`readOnly`, `blockedPaths`), exponential backoff retries, HITL helpers (`waitForReady`, `waitForApproval`), CRLF-safe `Last-Event-ID` SSE auto-reconnect, full `.d.ts` TypeScript types, and multi-OS CI matrix
+- **One-Line Browser Install, Clean Reinstall & Windows Fixes**: Auto-install ELDO Chromium engine via `npx sujin777/eldo_sj`, clean remove-and-reinstall by default (with Windows `EPERM` process-stop & safe retry) preserving 100% of personal profiles/cookies/bookmarks/assistant memory, Windows `ext`-mode UTF-16LE bridge fix (`CAB_NO_BRIDGE`), visible window spawn fix, and automatic Desktop shortcut creation (`ELDO Browser.lnk` / `.command` / `.desktop`)
+- **Google Services Fix & Email Display + Popup Polish**: Built-in MV3 extension (`assets/google-fix-ext`) redirecting ungoogled-chromium's blocked `9oo91e.qjz9zk` links to real `google.com`, live signed-in Google email detection & display (`eldo google`, toolbar popup, Mobile PWA), Champagne Gold living aura, and 1-click 「Dashboard ↗」 button
+- **Auth, Multi-Account Profiles & Chrome Bookmark Importer**: 11-service auth registry (`eldo login`, `eldo auth status`), isolated profiles (`eldo profile`), and non-destructive Chrome/Edge/Brave bookmark import (`eldo import bookmarks`)
+- **Nanobot-Style Personal AI Assistant & Smartphone Mobile PWA**: Persistent workspace (`SOUL.md`, `USER.md`, `MEMORY.md`, `HEARTBEAT.md`, `sessions/*.jsonl`, drop-in `plugins/*.mjs`), multi-provider LLM config, 6-digit PIN-paired Mobile PWA (`eldo mobile`, `Run.bat`), and `--mobile` browser viewport
+- **Upstream Sync (`e4a1385`) & 21-Platform Benchmark Suite**: Synced `three` employee `install` arg & Windows Node 26 `DEP0190` fix, added `eldo benchmark` runner and 18 passing automated tests
+
+</details>
 
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14 Autonomous AI Agents" width="100%" />

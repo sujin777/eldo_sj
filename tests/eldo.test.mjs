@@ -44,6 +44,11 @@ import {
   readSession,
 } from "../sdk/eldo-assistant.mjs";
 import { startMobileServer } from "../sdk/eldo-mobile.mjs";
+import {
+  listBenchmarkPlatforms,
+  classifyBenchmarkPage,
+  formatBenchmarkMarkdown,
+} from "../sdk/eldo-benchmark.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(ROOT, "bin", "eldo.mjs");
@@ -842,4 +847,25 @@ test("Google Services Fix extension redirects 9oo91e.qjz9zk -> google.com and au
   } finally {
     rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test("21-platform monetization benchmark registry, classifier, and CLI dry-run work cleanly", () => {
+  const all = listBenchmarkPlatforms();
+  assert.equal(all.length, 21);
+  assert.equal(listBenchmarkPlatforms({ category: "ecommerce" }).length, 4);
+  assert.equal(listBenchmarkPlatforms({ category: "creator" }).length, 8);
+  assert.equal(listBenchmarkPlatforms({ category: "b2b" }).length, 9);
+
+  assert.equal(classifyBenchmarkPage({ url: "https://www.amazon.com/Best-Sellers", title: "Amazon Best Sellers", textPreview: "Top 60 products...", textLength: 4200, linkCount: 120 }).outcome, "PASS");
+  assert.equal(classifyBenchmarkPage({ url: "https://accounts.google.com/v3/signin", title: "Sign in", textPreview: "Sign in", textLength: 300, linkCount: 3 }).outcome, "HANDOFF_LOGIN");
+  assert.equal(classifyBenchmarkPage({ url: "https://example.com", title: "Just a moment...", textPreview: "Verify you are human Cloudflare", textLength: 200, linkCount: 1 }).outcome, "BLOCKED_CHALLENGE");
+
+  const md = formatBenchmarkMarkdown({
+    results: [{ categoryKo: "이커머스·소싱", nameKo: "Amazon US", outcome: "PASS", ms: 1200, reason: "정상 수집" }],
+  });
+  assert.match(md, /✅ 통과/);
+
+  const dry = runCli(["benchmark", "--dry-run", "--json"]);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.equal(JSON.parse(dry.stdout).count, 21);
 });

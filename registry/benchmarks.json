@@ -1,0 +1,216 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "ELDO 21 Monetization Automation Platforms Benchmark",
+  "platforms": [
+    {
+      "id": "coupang",
+      "category": "ecommerce",
+      "categoryKo": "이커머스·소싱",
+      "name": "Coupang",
+      "nameKo": "쿠팡 (Coupang)",
+      "url": "https://www.coupang.com/np/search?q=노트북+거치대",
+      "requiresLogin": false,
+      "hintKo": "상품명·가격·로켓배송·리뷰 수 수집"
+    },
+    {
+      "id": "amazon-us",
+      "category": "ecommerce",
+      "categoryKo": "이커머스·소싱",
+      "name": "Amazon US Best Sellers",
+      "nameKo": "Amazon US 베스트셀러",
+      "url": "https://www.amazon.com/Best-Sellers/zgbs",
+      "requiresLogin": false,
+      "hintKo": "베스트셀러 상품명·달러 가격 수집"
+    },
+    {
+      "id": "naver-datalab",
+      "category": "ecommerce",
+      "categoryKo": "이커머스·소싱",
+      "name": "Naver DataLab Shopping Insight",
+      "nameKo": "네이버 데이터랩 쇼핑인사이트",
+      "url": "https://datalab.naver.com/shoppingInsight/sCategory.naver",
+      "requiresLogin": false,
+      "hintKo": "분야별 인기 검색어·트렌드 추출"
+    },
+    {
+      "id": "google-trends-kr",
+      "category": "ecommerce",
+      "categoryKo": "이커머스·소싱",
+      "name": "Google Trends KR",
+      "nameKo": "Google Trends KR",
+      "url": "https://trends.google.com/trending?geo=KR",
+      "requiresLogin": false,
+      "hintKo": "실시간 급상승 검색어 추출"
+    },
+    {
+      "id": "youtube-studio",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "YouTube Studio",
+      "nameKo": "YouTube Studio",
+      "url": "https://studio.youtube.com/",
+      "requiresLogin": true,
+      "hintKo": "대시보드·영상 목록·수익창출 탭 접근"
+    },
+    {
+      "id": "youtube-search",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "YouTube Keyword Benchmark",
+      "nameKo": "유튜브 키워드 벤치마킹",
+      "url": "https://www.youtube.com/results?search_query=AI+%EC%9E%90%EB%8F%99%ED%99%94",
+      "requiresLogin": false,
+      "hintKo": "키워드 상위 영상·조회수 벤치마킹"
+    },
+    {
+      "id": "youtube-comments",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "YouTube Comments",
+      "nameKo": "유튜브 댓글 실시간 모니터링",
+      "url": "https://www.youtube.com/watch?v=-gpA9Cqs1sc",
+      "requiresLogin": true,
+      "hintKo": "영상 댓글 목록 확인 및 로그인 세션 응대"
+    },
+    {
+      "id": "x-twitter",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "X (Twitter)",
+      "nameKo": "X (트위터)",
+      "url": "https://x.com/home",
+      "requiresLogin": true,
+      "hintKo": "타임라인 리스닝 및 스레드 초안"
+    },
+    {
+      "id": "naver-blog",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "Naver Blog",
+      "nameKo": "네이버 블로그",
+      "url": "https://section.blog.naver.com/",
+      "requiresLogin": true,
+      "hintKo": "블로그 트렌드 탐색 및 스마트에디터 ONE 초안"
+    },
+    {
+      "id": "threads",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "Threads",
+      "nameKo": "Threads (쓰레드)",
+      "url": "https://www.threads.net/",
+      "requiresLogin": true,
+      "hintKo": "피드 리스닝 및 글쓰기 (1회 로그인 필요)"
+    },
+    {
+      "id": "instagram",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "Instagram",
+      "nameKo": "Instagram (인스타그램)",
+      "url": "https://www.instagram.com/",
+      "requiresLogin": true,
+      "hintKo": "댓글 답글·피드 관리 (1회 로그인 필요)"
+    },
+    {
+      "id": "reddit",
+      "category": "creator",
+      "categoryKo": "크리에이터·SNS·블로그",
+      "name": "Reddit",
+      "nameKo": "Reddit (레딧)",
+      "url": "https://www.reddit.com/r/artificial/",
+      "requiresLogin": false,
+      "hintKo": "해외 커뮤니티 AI 트렌드 리스닝"
+    },
+    {
+      "id": "kmong",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Kmong",
+      "nameKo": "크몽 (Kmong)",
+      "url": "https://kmong.com/search?type=gigs&keyword=AI%20%EC%9E%90%EB%8F%99%ED%99%94",
+      "requiresLogin": false,
+      "hintKo": "AI 자동화 서비스 단가·경쟁자 시장조사"
+    },
+    {
+      "id": "wishket",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Wishket",
+      "nameKo": "위시켓 (Wishket)",
+      "url": "https://www.wishket.com/project/",
+      "requiresLogin": false,
+      "hintKo": "모집 중 외주 프로젝트 공고·예산 리드 수집"
+    },
+    {
+      "id": "bizinfo",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Bizinfo (기업마당)",
+      "nameKo": "기업마당 (Bizinfo)",
+      "url": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/list.do",
+      "requiresLogin": false,
+      "hintKo": "정부지원사업 공고·마감일 실시간 모니터링"
+    },
+    {
+      "id": "k-startup",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "K-Startup",
+      "nameKo": "K-Startup (창업지원포털)",
+      "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do",
+      "requiresLogin": false,
+      "hintKo": "팁스·예비/초기창업패키지 모집 공고 수집"
+    },
+    {
+      "id": "gumroad",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Gumroad Discover",
+      "nameKo": "Gumroad (해외 디지털 상품)",
+      "url": "https://gumroad.com/discover?query=ai+automation",
+      "requiresLogin": false,
+      "hintKo": "해외 전자책·템플릿 가격 및 인기 상품 조사"
+    },
+    {
+      "id": "producthunt",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Product Hunt",
+      "nameKo": "Product Hunt",
+      "url": "https://www.producthunt.com/",
+      "requiresLogin": false,
+      "hintKo": "글로벌 AI 신제품 트렌드 실시간 수집"
+    },
+    {
+      "id": "google-docs",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Google Docs",
+      "nameKo": "Google Docs",
+      "url": "https://docs.google.com/document/u/0/",
+      "requiresLogin": true,
+      "hintKo": "문서 목록·초안 자동 작성"
+    },
+    {
+      "id": "hometax",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Hometax",
+      "nameKo": "국세청 홈택스",
+      "url": "https://www.hometax.go.kr/",
+      "requiresLogin": true,
+      "hintKo": "세무·영수증 수집 (간편인증 사람 핸드오프)"
+    },
+    {
+      "id": "obsidian-clip",
+      "category": "b2b",
+      "categoryKo": "프리랜서·B2B·정부지원·해외",
+      "name": "Obsidian Markdown Clip",
+      "nameKo": "Obsidian 마크다운 클리핑",
+      "url": "https://eldobrowser.com/",
+      "requiresLogin": false,
+      "hintKo": "웹 페이지를 로컬 Markdown으로 자동 클리핑"
+    }
+  ]
+}

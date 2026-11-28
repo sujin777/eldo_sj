@@ -215,7 +215,68 @@ npx sujin777/eldo_sj profile list
 # 크롬(또는 Edge/Brave)의 모든 즐겨찾기를 ELDO로 안전하게 가져오기 (기존 북마크 자동 백업 + 중복 제거)
 npx sujin777/eldo_sj import list
 npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles
+
+# 21종 실전 수익화 자동화 플랫폼 벤치마크 직접 실행
+npx sujin777/eldo_sj benchmark --dry-run
+npx sujin777/eldo_sj benchmark
 ```
+
+<br />
+
+## 21종 실전 수익화 자동화 플랫폼 실측 테스트 결과 (`2026-11-29`)
+
+Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCHA 우회 없이 정직하게 실행) 기준 실측 결과입니다.  
+**요약: `18 / 21 통과` · `1건 보안 확인 감지(우회 금지)` · `2건 초기 로드 오류`**
+
+| # | 분류 | 플랫폼 | 결과 | 응답(ms) | 실측 비고 |
+| :--- | :--- | :--- | :--- | ---: | :--- |
+| 1 | 이커머스·소싱 | **쿠팡 (Coupang)** | ⚠️ 오류 | 4834 | 초기 응답 0자 (보안/렌더 지연) |
+| 2 | 이커머스·소싱 | **Amazon US 베스트셀러** | ⚠️ 오류 | 522 | `net::ERR_ABORTED` (초기 네비게이션 중단) |
+| 3 | 이커머스·소싱 | **네이버 데이터랩 쇼핑인사이트** | ✅ 통과 | 3756 | 정상 수집 (1,287자 · 링크 272개) |
+| 4 | 이커머스·소싱 | **Google Trends KR** | ✅ 통과 | 4555 | 정상 수집 (1,882자 · 링크 11개) |
+| 5 | 크리에이터·SNS·블로그 | **YouTube Studio** | ✅ 통과 | 3634 | 로그인 세션 정상 접근 (링크 13개) |
+| 6 | 크리에이터·SNS·블로그 | **유튜브 키워드 벤치마킹** | ✅ 통과 | 6399 | 정상 수집 (1,986자 · 링크 84개) |
+| 7 | 크리에이터·SNS·블로그 | **유튜브 댓글 실시간 모니터링** | ✅ 통과 | 4379 | 정상 접근 + 댓글 작성 실증 완료 |
+| 8 | 크리에이터·SNS·블로그 | **X (트위터)** | ✅ 통과 | 5776 | 정상 접근 (244자 · 링크 17개) |
+| 9 | 크리에이터·SNS·블로그 | **네이버 블로그** | ✅ 통과 | 3629 | 정상 수집 (89,034자 · 링크 236개) |
+| 10 | 크리에이터·SNS·블로그 | **Threads (쓰레드)** | ✅ 통과 | 5506 | 정상 접근 (843자 · 링크 29개, 쓰기는 1회 로그인 필요) |
+| 11 | 크리에이터·SNS·블로그 | **Instagram (인스타그램)** | ✅ 통과 | 4344 | 정상 접근 (715자 · 링크 18개, 쓰기는 1회 로그인 필요) |
+| 12 | 크리에이터·SNS·블로그 | **Reddit (레딧)** | ✅ 통과 | 3192 | 정상 수집 (238자 · 링크 6개) |
+| 13 | 프리랜서·B2B·정부지원·해외 | **크몽 (Kmong)** | ✅ 통과 | 3696 | 정상 수집 (5,402자 · 링크 134개) |
+| 14 | 프리랜서·B2B·정부지원·해외 | **위시켓 (Wishket)** | ✅ 통과 | 5686 | 정상 수집 (3,705자 · 링크 64개) |
+| 15 | 프리랜서·B2B·정부지원·해외 | **기업마당 (Bizinfo)** | ✅ 통과 | 3228 | 정상 수집 (2,128자 · 링크 86개) |
+| 16 | 프리랜서·B2B·정부지원·해외 | **K-Startup (창업지원포털)** | ✅ 통과 | 5999 | 정상 수집 (6,147자 · 링크 185개) |
+| 17 | 프리랜서·B2B·정부지원·해외 | **Gumroad (해외 디지털 상품)** | ✅ 통과 | 4510 | 정상 수집 (3,903자 · 링크 101개) |
+| 18 | 프리랜서·B2B·정부지원·해외 | **Product Hunt** | 🛡️ 보안 확인 | 3540 | 봇 확인 페이지 감지 (원칙상 우회하지 않고 중단) |
+| 19 | 프리랜서·B2B·정부지원·해외 | **Google Docs** | ✅ 통과 | 8750 | 로그인 세션 정상 접근 (1,594자 · 링크 7개) |
+| 20 | 프리랜서·B2B·정부지원·해외 | **국세청 홈택스** | ✅ 통과 | 5390 | 정상 접근 (간편인증/공동인증서는 사람 핸드오프) |
+| 21 | 프리랜서·B2B·정부지원·해외 | **Obsidian 마크다운 클리핑** | ✅ 통과 | 3246 | 정상 수집 (2,338자 · 링크 47개) |
+
+<details>
+<summary><b>전체 변경 이력 (Changelog · v1.2.0 → v1.3.0)</b></summary>
+
+<br />
+
+- **자동화 특화 SDK & CLI 고도화**: `EldoError` 구조화 에러 코드, 라이브 HTTP `/api/health` 점검(`probeEldo` · `eldo probe`), 클라이언트 정책 가드레일(`readOnly` · `blockedPaths`), 지수 백오프 재시도, HITL 대기 헬퍼(`waitForReady` · `waitForApproval`), CRLF 대응 `Last-Event-ID` SSE 자동 재연결, 전체 TypeScript `.d.ts` 선언 및 멀티 OS GitHub Actions CI 추가
+- **올인원 브라우저 자동 설치 · 클린 재설치 · Windows 버그 전량 패치**:
+  - 별도 `.exe`/`.dmg` 수동 설치 없이 `npx sujin777/eldo_sj`로 ELDO Chromium 엔진 자동 설치
+  - 설치 시 기존 엔진/확장 캐시만 **삭제 후 클린 재설치**(Windows `EPERM` 파일 잠금 자동 해소)하며 **개인정보(`profile`, `profiles`, 쿠키, 즐겨찾기, `assistant/` 기억) 100% 보존**
+  - **Windows `ext` 모드 UTF-16LE 확장 ID 패치**(`CAB_NO_BRIDGE` 완전 해결, `bridge: true` 실증) 및 창 표시(`windowsHide: false`) 패치
+  - 설치 시 **바탕화면 바로가기(`ELDO Browser.lnk` / `.command` / `.desktop`, OneDrive 바탕화면 자동 인식)** 생성
+- **Google 서비스 차단 수정 & 로그인 이메일 표시 + 팝업 고도화**:
+  - `ungoogled-chromium`의 `9oo91e.qjz9zk` 차단 링크를 실제 `google.com`(`myaccount`, `wallet`, `passwords`)으로 자동 리다이렉트하는 MV3 확장(`assets/google-fix-ext`) 내장
+  - 로그인된 Google 이메일 자동 감지 및 표시(`eldo google`, `eldo auth status`, 브라우저 툴바 팝업, 모바일 UI) + 툴바 팝업에 **샴페인 골드 리빙 오라** 및 **「대시보드 ↗」** 원클릭 버튼 추가
+- **1·2단계 인증 · 멀티 프로필 · 크롬 즐겨찾기 전체 가져오기**:
+  - 11개 주요 서비스 인증 레지스트리(`registry/services.json`), `eldo login`, `eldo auth status`
+  - 멀티 계정 격리 프로필(`eldo profile create/use/list/delete`)
+  - Chrome · Edge · Brave · Ego Lite 북마크 자동 탐색 및 중복 제거·자동 백업 가져오기(`eldo import bookmarks`)
+- **`HKUDS/nanobot` 기반 확장형 개인 AI 비서 & 스마트폰 Mobile PWA**:
+  - 개인 워크스페이스(`SOUL.md` · `USER.md` · `MEMORY.md` · `HEARTBEAT.md` · `sessions/*.jsonl` · `plugins/*.mjs` 드롭인 확장) + Ollama/OpenAI/OpenRouter/Offline 모드 지원
+  - Wi-Fi 6자리 PIN 보안 페어링 **스마트폰 Mobile PWA**(`eldo mobile` · `Run.bat`) 및 PC 모바일 뷰포트 모드(`eldo start --mobile`)
+- **원천 저장소(`sujin777/eldo` `e4a1385`) 동기화 & 21종 벤치마크 러너 추가**:
+  - `three` AI 직원 누락 `install` 인자 반영, Windows Node 26 `DEP0190` 경고 제거, `eldo benchmark` 21종 자동화 테스트 러너 및 단위 테스트 18종 완비
+
+</details>
 
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14명의 오픈소스 AI 직원" width="100%" />

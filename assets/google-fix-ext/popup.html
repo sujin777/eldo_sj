@@ -7,8 +7,21 @@
   body {
     width: 320px; margin: 0; padding: 14px; background: #0b0a09; color: #f8f5ee;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    border: 1px solid rgba(244, 206, 134, 0.45);
+    box-shadow: inset 0 0 18px rgba(214, 137, 42, 0.18);
+    animation: goldAura 4s ease-in-out infinite;
   }
-  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  @keyframes goldAura {
+    0%, 100% { box-shadow: inset 0 0 14px rgba(214, 137, 42, 0.14); }
+    50% { box-shadow: inset 0 0 24px rgba(244, 206, 134, 0.28); }
+  }
+  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 6px; }
+  .dash-btn {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+    background: rgba(244,206,134,.14); color: #f4ce86; border: 1px solid rgba(244,206,134,.4);
+    text-decoration: none; font-weight: 700;
+  }
+  .dash-btn:hover { background: rgba(244,206,134,.26); }
   .title { font-weight: 800; font-size: 14px; color: #f4ce86; letter-spacing: .03em; }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1f1b17; color: #a69e92; border: 1px solid #2e271e; }
   .badge.on { color: #34d399; border-color: rgba(52,211,153,.4); }
@@ -36,7 +49,10 @@
 <body>
   <div class="hdr">
     <div class="title">◆ 관련 Google 서비스</div>
-    <span class="badge" id="statusBadge">확인 중</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <a class="dash-btn" id="dashBtn" href="#">대시보드 ↗</a>
+      <span class="badge" id="statusBadge">확인 중</span>
+    </div>
   </div>
 
   <div class="acct">

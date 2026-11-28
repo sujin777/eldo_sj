@@ -58,8 +58,13 @@
       "types": "./sdk/eldo-mobile.d.ts",
       "import": "./sdk/eldo-mobile.mjs"
     },
+    "./benchmark": {
+      "types": "./sdk/eldo-benchmark.d.ts",
+      "import": "./sdk/eldo-benchmark.mjs"
+    },
     "./registry": "./registry/employees.json",
-    "./services": "./registry/services.json"
+    "./services": "./registry/services.json",
+    "./benchmarks": "./registry/benchmarks.json"
   },
   "files": [
     "assets/",
