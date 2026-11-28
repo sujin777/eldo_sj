@@ -34,7 +34,7 @@
 <br />
 
 ```bash
-npx github:sujin777/eldo
+npx sujin777/eldo
 ```
 
 <p align="center">
@@ -88,20 +88,20 @@ npx github:sujin777/eldo
 
 ```bash
 # 1인 기업 핵심 팀 채용 미리보기 (기본 dry-run)
-npx github:sujin777/eldo hire --team solo-founder --dry-run
+npx sujin777/eldo hire --team solo-founder --dry-run
 
 # Claude Code · Antigravity · Codex · Cursor에 바로 채용
-npx github:sujin777/eldo hire --team solo-founder --yes
-npx github:sujin777/eldo hire --team browser-crew --yes
-npx github:sujin777/eldo hire --all --yes
+npx sujin777/eldo hire --team solo-founder --yes
+npx sujin777/eldo hire --team browser-crew --yes
+npx sujin777/eldo hire --all --yes
 
 # 출근한 AI 직원의 검증된 프롬프트 · 업데이트 · 제거 · 라이브 점검
-npx github:sujin777/eldo prompts --ready
-npx github:sujin777/eldo info marketer
-npx github:sujin777/eldo update --dry-run
-npx github:sujin777/eldo remove marketer --dry-run
-npx github:sujin777/eldo doctor
-npx github:sujin777/eldo probe --json
+npx sujin777/eldo prompts --ready
+npx sujin777/eldo info marketer
+npx sujin777/eldo update --dry-run
+npx sujin777/eldo remove marketer --dry-run
+npx sujin777/eldo doctor
+npx sujin777/eldo probe --json
 ```
 
 </details>

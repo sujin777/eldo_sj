@@ -34,7 +34,7 @@
 <br />
 
 ```bash
-npx github:sujin777/eldo
+npx sujin777/eldo
 ```
 
 <p align="center">
@@ -88,21 +88,21 @@ npx github:sujin777/eldo
 
 ```bash
 # Preview team install (dry-run by default)
-npx github:sujin777/eldo hire --team solo-founder --dry-run
+npx sujin777/eldo hire --team solo-founder --dry-run
 
 # Hire into Claude Code, Antigravity, Codex, or Cursor
-npx github:sujin777/eldo hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
-npx github:sujin777/eldo hire --team browser-crew --yes   # All 7 Browser-Powered Agents
-npx github:sujin777/eldo hire --team studio --yes         # All 7 Studio Agents
-npx github:sujin777/eldo hire --all --yes                 # All 14 Agents
+npx sujin777/eldo hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
+npx sujin777/eldo hire --team browser-crew --yes   # All 7 Browser-Powered Agents
+npx sujin777/eldo hire --team studio --yes         # All 7 Studio Agents
+npx sujin777/eldo hire --all --yes                 # All 14 Agents
 
 # Ready-to-paste trigger prompts, lifecycle & live automation check
-npx github:sujin777/eldo prompts --ready
-npx github:sujin777/eldo info marketer
-npx github:sujin777/eldo update --dry-run
-npx github:sujin777/eldo remove marketer --dry-run
-npx github:sujin777/eldo doctor
-npx github:sujin777/eldo probe --json
+npx sujin777/eldo prompts --ready
+npx sujin777/eldo info marketer
+npx sujin777/eldo update --dry-run
+npx sujin777/eldo remove marketer --dry-run
+npx sujin777/eldo doctor
+npx sujin777/eldo probe --json
 ```
 
 </details>
