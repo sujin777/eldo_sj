@@ -198,11 +198,12 @@ Built into ELDO Browser & Mobile PWA (`🎙️ 음성·일정` tab and toolbar p
    - Persists events in `~/.connect-ai/assistant/calendar.json` with 1-click **Google Calendar** links and `.ics` export.
 
 ```bash
-npx sujin777/eldo_sj voice setup                  # Install SpeechBrain & warm up ECAPA-TDNN model
-npx sujin777/eldo_sj voice status                 # Check enrollment, threshold & Gemini audio readiness
-npx sujin777/eldo_sj voice serve --port 8766      # Optional hot FastAPI verifier (~50-200ms/req)
+npx sujin777/eldo_sj voice setup                  # Isolated ~/.connect-ai/voice-venv + ECAPA-TDNN warmup
+npx sujin777/eldo_sj voice status                 # Check enrollment, threshold, venv & Google Calendar sync
+npx sujin777/eldo_sj mobile --port 8765 --https   # HTTPS PWA (enables smartphone Wi-Fi mic) + auto voice server
+npx sujin777/eldo_sj calendar connect             # 1-command Google Calendar OAuth 2.0 bidirectional sync
+npx sujin777/eldo_sj calendar sync                # Pull remote Google events & push unsynced local events
 npx sujin777/eldo_sj calendar add "Team Sync" --date 2026-11-30 --time 15:00
-npx sujin777/eldo_sj calendar list
 ```
 
 <br />
@@ -247,7 +248,10 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 - **Auth, Multi-Account Profiles & Chrome Bookmark Importer**: 11-service auth registry (`eldo login`, `eldo auth status`), isolated profiles (`eldo profile`), and non-destructive Chrome/Edge/Brave bookmark import (`eldo import bookmarks`)
 - **Nanobot-Style Personal AI Assistant & Smartphone Mobile PWA**: Persistent workspace (`SOUL.md`, `USER.md`, `MEMORY.md`, `HEARTBEAT.md`, `sessions/*.jsonl`, drop-in `plugins/*.mjs`), multi-provider LLM config, 6-digit PIN-paired Mobile PWA (`eldo mobile`, `Run.bat`), and `--mobile` browser viewport
 - **Upstream Sync (`e4a1385`) & 21-Platform Benchmark Suite**: Synced `three` employee `install` arg & Windows Node 26 `DEP0190` fix, added `eldo benchmark` runner
-- **Owner-Only Voice Guard (`SpeechBrain ECAPA-TDNN`), Gemini Direct Audio & Calendar Manager**: Added `voice/speaker_guard.py` (`speechbrain/spkrec-ecapa-voxceleb` FastAPI + CLI), `sdk/eldo-voice.mjs` (3-stage speaker verification, replay-attack wake-word guard, `audit.jsonl`, persistent `calendar.json`, 1-click Google Calendar links, `.ics` export), browser 16kHz PCM→WAV recorder UI, toolbar popup shortcuts, `eldo voice` / `eldo calendar` CLI commands, and 19 passing automated tests
+- **Owner-Only Voice Guard (`SpeechBrain ECAPA-TDNN`), Gemini Direct Audio & Full P0–P2 Hardening**:
+  - **P0**: Local SAN self-signed HTTPS TLS (`sdk/eldo-tls.mjs`, `eldo mobile --https` for smartphone Wi-Fi `getUserMedia` mic + PWA), isolated `~/.connect-ai/voice-venv` Python setup (`eldo voice setup`), and unified auto-managed SpeechBrain FastAPI lifecycle inside `eldo mobile`
+  - **P1**: Bidirectional Google Calendar API v3 OAuth 2.0 sync (`sdk/eldo-gcal.mjs`, `eldo calendar connect` / `sync`), off-main-thread `AudioWorklet` recorder (`assets/mobile-ui/pcm-worklet.js`) + client/server energy-based VAD silence trimming, and single-use 2-digit spoken dynamic anti-replay challenge (with Korean number matching)
+  - **P2**: Modularized Mobile UI static assets (`assets/mobile-ui/`), modularized CLI handlers (`bin/commands/voice-calendar.mjs`), SPA DOM stabilization polling + `ERR_ABORTED` retry in `sdk/eldo-benchmark.mjs`, and **21 passing automated tests**
 
 </details>
 

@@ -1,0 +1,10 @@
+export function resolveGoogleCalendarAuthFile(opts?: { assistantHome?: string; connectAiHome?: string }): string;
+export function loadGoogleCalendarAuth(opts?: { assistantHome?: string; connectAiHome?: string }): Record<string, unknown>;
+export function saveGoogleCalendarAuth(patch: Record<string, unknown>, opts?: { assistantHome?: string; connectAiHome?: string }): Record<string, unknown>;
+export function disconnectGoogleCalendar(opts?: { assistantHome?: string; connectAiHome?: string }): { ok: boolean; connected: boolean };
+export function getGoogleCalendarStatus(opts?: { assistantHome?: string; connectAiHome?: string }): Record<string, unknown>;
+export function listGoogleCalendarEvents(opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function createGoogleCalendarEvent(event: Record<string, unknown>, opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function updateGoogleCalendarEvent(googleEventId: string, patch: Record<string, unknown>, opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function deleteGoogleCalendarEvent(googleEventId: string, opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function startGoogleCalendarOAuthFlow(opts?: Record<string, unknown>): Promise<{ authUrl: string; redirectUri: string; waitForCompletion: () => Promise<Record<string, unknown>>; close: () => void }>;

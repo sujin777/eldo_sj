@@ -86,6 +86,7 @@ export async function runLiveBenchmark({
   ids = null,
   mode = "ext",
   waitMs = 2800,
+  settleTimeoutMs = 5500,
   onProgress = null,
 } = {}) {
   const dir = resolveEldoHome(home);
@@ -116,30 +117,51 @@ export async function runLiveBenchmark({
     const batch = platforms.slice(i, i + batchSize);
     const script = `
 const items = ${JSON.stringify(batch)};
-const waitMs = ${Number(waitMs) || 2800};
+const waitMs = ${Number(waitMs) || 2500};
+const settleTimeoutMs = ${Number(settleTimeoutMs) || 5500};
 const task = await taskSpace("eldo-benchmark-21");
 const page = task.page("p1");
 const out = [];
+
+async function snapshotDom() {
+  return page.evaluate(() => {
+    const txt = (document.body?.innerText || "").replace(/\\s+/g, " ").trim();
+    const links = document.querySelectorAll("a[href]").length;
+    return {
+      url: location.href,
+      title: (document.title || "").trim(),
+      readyState: document.readyState,
+      textLength: txt.length,
+      textPreview: txt.slice(0, 500),
+      linkCount: links,
+    };
+  });
+}
+
 for (const item of items) {
   const t0 = Date.now();
-  try {
-    await page.goto(item.url);
-    await page.waitForTimeout(waitMs);
-    const obs = await page.evaluate(() => {
-      const txt = (document.body?.innerText || "").replace(/\\s+/g, " ").trim();
-      const links = document.querySelectorAll("a[href]").length;
-      return {
-        url: location.href,
-        title: (document.title || "").trim(),
-        textLength: txt.length,
-        textPreview: txt.slice(0, 500),
-        linkCount: links,
-      };
-    });
-    out.push({ id: item.id, ms: Date.now() - t0, obs, error: null });
-  } catch (e) {
-    out.push({ id: item.id, ms: Date.now() - t0, obs: null, error: String(e?.message || e).split("\\n")[0] });
+  let lastErr = null;
+  let obs = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await page.goto(item.url);
+      await page.waitForTimeout(Math.min(waitMs, 1600));
+      const deadline = Date.now() + settleTimeoutMs;
+      obs = await snapshotDom();
+      // Poll briefly for SPA / hydrated DOM stabilization without bypassing any WAF/challenge
+      while (Date.now() < deadline && obs.textLength < 80) {
+        await page.waitForTimeout(600);
+        obs = await snapshotDom();
+      }
+      lastErr = null;
+      break;
+    } catch (e) {
+      lastErr = String(e?.message || e).split("\\n")[0];
+      if (!/ERR_ABORTED|Navigation interrupted/i.test(lastErr)) break;
+      await page.waitForTimeout(800);
+    }
   }
+  out.push({ id: item.id, ms: Date.now() - t0, obs, error: lastErr });
 }
 await task.finish({ keep: [] });
 console.log("__ELDO_BENCH_BATCH__" + JSON.stringify(out));

@@ -20,17 +20,27 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { ensureAssistantWorkspace } from "./eldo-assistant.mjs";
+import { resolveConnectAiHome } from "./eldo-browser.mjs";
+import {
+  getGoogleCalendarStatus,
+  listGoogleCalendarEvents,
+  createGoogleCalendarEvent,
+  deleteGoogleCalendarEvent,
+} from "./eldo-gcal.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const VOICE_BACKEND_SCRIPT = resolve(__dirname, "..", "voice", "speaker_guard.py");
+export const VOICE_REQUIREMENTS_FILE = resolve(__dirname, "..", "voice", "requirements.txt");
 
 const DEFAULT_VOICE_CONFIG = {
   engine: "speechbrain-ecapa-tdnn",
   model: "speechbrain/spkrec-ecapa-voxceleb",
   threshold: 0.35,
   requireWakeWord: true,
+  requireDynamicChallenge: false,
   wakeWords: ["엘도", "eldo", "오늘"],
   serviceUrl: "http://127.0.0.1:8766",
   geminiModel: "gemini-2.5-flash",
@@ -38,6 +48,9 @@ const DEFAULT_VOICE_CONFIG = {
   pythonBin: null,
   openGoogleCalendarOnAdd: false,
 };
+
+// In-memory single-use dynamic anti-replay challenges (120s TTL)
+const activeChallenges = new Map();
 
 function readJsonSafe(file, fallback = null) {
   try {
@@ -52,6 +65,18 @@ export function resolveVoiceDir(opts = {}) {
   const dir = opts.voiceDir || process.env.ELDO_VOICE_DIR || join(ws.dir, "voice");
   mkdirSync(dir, { recursive: true });
   return dir;
+}
+
+export function resolveVoiceVenvDir(opts = {}) {
+  if (opts.venvDir) return opts.venvDir;
+  if (process.env.ELDO_VOICE_VENV) return process.env.ELDO_VOICE_VENV;
+  return join(resolveConnectAiHome(opts.connectAiHome), "voice-venv");
+}
+
+export function getVenvPythonPath(venvDir) {
+  return process.platform === "win32"
+    ? join(venvDir, "Scripts", "python.exe")
+    : join(venvDir, "bin", "python");
 }
 
 export function resolveCalendarFile(opts = {}) {
@@ -285,6 +310,145 @@ export function exportCalendarIcs(opts = {}) {
   return lines.join("\r\n") + "\r\n";
 }
 
+/* ---------------- Dynamic One-Time Anti-Replay Challenge (2-digit spoken nonce) ---------------- */
+
+const KO_DIGITS = ["공", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+const KO_DIGITS_ALT = ["영", "일", "이", "삼", "사", "오", "륙", "칠", "팔", "구"];
+
+function koreanPronunciationsForTwoDigit(code) {
+  const tens = Number(code[0]);
+  const ones = Number(code[1]);
+  const forms = new Set([code, `${code[0]} ${code[1]}`]);
+  forms.add(`${KO_DIGITS[tens]}${KO_DIGITS[ones]}`);
+  forms.add(`${KO_DIGITS[tens]} ${KO_DIGITS[ones]}`);
+  forms.add(`${KO_DIGITS_ALT[tens]}${KO_DIGITS_ALT[ones]}`);
+  const tensWord = tens === 1 ? "십" : `${KO_DIGITS[tens]}십`;
+  const onesWord = ones === 0 ? "" : KO_DIGITS[ones];
+  forms.add(`${tensWord}${onesWord}`);
+  if (ones > 0) forms.add(`${tensWord} ${onesWord}`);
+  return [...forms];
+}
+
+export function issueVoiceChallenge({ ttlMs = 120000 } = {}) {
+  const now = Date.now();
+  for (const [id, entry] of activeChallenges.entries()) {
+    if (entry.expiresAt <= now) activeChallenges.delete(id);
+  }
+  const num = 10 + (randomBytes(2).readUInt16BE(0) % 90);
+  const code = String(num);
+  const challengeId = randomBytes(10).toString("hex");
+  const expiresAt = now + ttlMs;
+  activeChallenges.set(challengeId, { code, expiresAt });
+  return {
+    ok: true,
+    challengeId,
+    code,
+    promptHint: `명령에 숫자 "${code}"를 함께 말해 주세요 (예: "엘도 ${code}, 내일 일정 알려줘")`,
+    expiresAt: new Date(expiresAt).toISOString(),
+  };
+}
+
+export function matchesDynamicChallenge(transcript = "", code = "") {
+  const norm = String(transcript || "").toLowerCase().replace(/\s+/g, " ");
+  const compact = norm.replace(/\s+/g, "");
+  for (const form of koreanPronunciationsForTwoDigit(String(code))) {
+    const f = form.toLowerCase();
+    if (norm.includes(f) || compact.includes(f.replace(/\s+/g, ""))) return true;
+  }
+  return false;
+}
+
+export function consumeVoiceChallenge(challengeId, transcript = "") {
+  if (!challengeId || !activeChallenges.has(challengeId)) {
+    return { ok: false, reason: "CHALLENGE_MISSING_OR_EXPIRED" };
+  }
+  const entry = activeChallenges.get(challengeId);
+  activeChallenges.delete(challengeId); // Single-use: always burn on attempt
+  if (Date.now() > entry.expiresAt) {
+    return { ok: false, reason: "CHALLENGE_EXPIRED", code: entry.code };
+  }
+  const matched = matchesDynamicChallenge(transcript, entry.code);
+  return { ok: matched, code: entry.code, reason: matched ? "CHALLENGE_MATCHED" : "CHALLENGE_MISMATCH" };
+}
+
+/* ---------------- Bidirectional Google Calendar Sync ---------------- */
+
+/**
+ * Sync local `calendar.json` with Google Calendar (`primary`) in both directions:
+ *   1. Pulls upcoming Google Calendar events into local store (deduped by `googleEventId`).
+ *   2. Pushes unsynced local events up to Google Calendar and stores their `googleEventId`.
+ */
+export async function syncCalendarWithGoogle(opts = {}) {
+  const status = getGoogleCalendarStatus(opts);
+  if (!status.connected) {
+    return { ok: false, connected: false, error: "Google Calendar가 연결되지 않았습니다. (`eldo calendar connect`)" };
+  }
+
+  const { file, events } = loadCalendarDb(opts);
+  const remote = await listGoogleCalendarEvents(opts);
+  const byGoogleId = new Map(events.filter((e) => e.googleEventId).map((e) => [e.googleEventId, e]));
+
+  let pulled = 0;
+  let updated = 0;
+  for (const gEv of remote.events || []) {
+    if (!gEv.googleEventId) continue;
+    const existing = byGoogleId.get(gEv.googleEventId);
+    if (existing) {
+      existing.title = gEv.title;
+      existing.date = gEv.date;
+      existing.startTime = gEv.startTime;
+      existing.endTime = gEv.endTime;
+      existing.location = gEv.location;
+      existing.notes = gEv.notes;
+      existing.googleHtmlLink = gEv.htmlLink || existing.googleHtmlLink || "";
+      updated++;
+    } else {
+      const localItem = {
+        id: `cal-g-${gEv.googleEventId.slice(0, 12)}`,
+        googleEventId: gEv.googleEventId,
+        googleHtmlLink: gEv.htmlLink || "",
+        title: gEv.title,
+        date: gEv.date,
+        startTime: gEv.startTime,
+        endTime: gEv.endTime,
+        location: gEv.location,
+        notes: gEv.notes,
+        source: "google-calendar",
+        createdAt: new Date().toISOString(),
+      };
+      events.push(localItem);
+      byGoogleId.set(gEv.googleEventId, localItem);
+      pulled++;
+    }
+  }
+
+  let pushed = 0;
+  const pushErrors = [];
+  for (const ev of events) {
+    if (ev.googleEventId) continue;
+    try {
+      const created = await createGoogleCalendarEvent(ev, opts);
+      ev.googleEventId = created.googleEventId;
+      ev.googleHtmlLink = created.htmlLink || "";
+      pushed++;
+    } catch (err) {
+      pushErrors.push({ id: ev.id, title: ev.title, error: err?.message || String(err) });
+    }
+  }
+
+  const saved = saveCalendarDb(file, events);
+  return {
+    ok: true,
+    connected: true,
+    pulled,
+    updated,
+    pushed,
+    pushErrors,
+    total: saved.length,
+    events: saved.map((e) => ({ ...e, googleCalendarUrl: e.googleHtmlLink || buildGoogleCalendarLink(e) })),
+  };
+}
+
 /* ---------------- Replay-Attack Wake-Word & Korean Calendar Intent Parser ---------------- */
 
 export function checkWakeWord(transcript = "", wakeWords = DEFAULT_VOICE_CONFIG.wakeWords, now = new Date()) {
@@ -422,10 +586,19 @@ export function parseKoreanCalendarIntent(rawText, now = new Date()) {
   };
 }
 
-/* ---------------- Python SpeechBrain (ECAPA-TDNN) Bridge ---------------- */
+/* ---------------- Python SpeechBrain (ECAPA-TDNN) Bridge & Isolated venv ---------------- */
 
-function findPythonBinary(preferred = null) {
-  const candidates = [preferred, process.env.ELDO_PYTHON, "python", "python3", "py"].filter(Boolean);
+export function resolveVoicePythonBin(preferred = null, opts = {}) {
+  const venvDir = resolveVoiceVenvDir(opts);
+  const venvPy = getVenvPythonPath(venvDir);
+  const candidates = [
+    preferred,
+    process.env.ELDO_PYTHON,
+    existsSync(venvPy) ? venvPy : null,
+    "python",
+    "python3",
+    "py",
+  ].filter(Boolean);
   for (const bin of candidates) {
     const res = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 5000, windowsHide: true });
     if (res.status === 0) return bin;
@@ -433,8 +606,98 @@ function findPythonBinary(preferred = null) {
   return "python";
 }
 
-function runPythonVoiceCli(args, { voiceDir, pythonBin, timeout = 120000 } = {}) {
-  const bin = findPythonBinary(pythonBin);
+/**
+ * Create an isolated Python virtual environment (`~/.connect-ai/voice-venv`),
+ * install SpeechBrain + dependencies without touching host Python packages, and warm up ECAPA-TDNN.
+ */
+export function setupVoiceVenv({ venvDir, connectAiHome, assistantHome, voiceDir, skipWarmup = false } = {}) {
+  const targetVenv = resolveVoiceVenvDir({ venvDir, connectAiHome });
+  const venvPy = getVenvPythonPath(targetVenv);
+  const basePy = resolveVoicePythonBin(null, { venvDir: join(tmpdir(), "__eldo_nonexistent_venv__") });
+
+  let created = false;
+  if (!existsSync(venvPy)) {
+    const mk = spawnSync(basePy, ["-m", "venv", targetVenv], { stdio: "inherit", windowsHide: true });
+    if (mk.status !== 0) {
+      throw new Error(`Failed to create Python venv at ${targetVenv} (exit ${mk.status})`);
+    }
+    created = true;
+  }
+
+  const pip = spawnSync(venvPy, ["-m", "pip", "install", "--no-input", "-r", VOICE_REQUIREMENTS_FILE], {
+    stdio: "inherit",
+    windowsHide: true,
+  });
+  if (pip.status !== 0) {
+    throw new Error(`Failed to install voice requirements in venv (exit ${pip.status})`);
+  }
+
+  const dir = resolveVoiceDir({ assistantHome, connectAiHome, voiceDir });
+  saveVoiceGuardConfig({ pythonBin: venvPy }, { assistantHome, connectAiHome, voiceDir: dir });
+
+  let warmup = null;
+  if (!skipWarmup) {
+    warmup = runPythonVoiceCli(["warmup"], { voiceDir: dir, pythonBin: venvPy, timeout: 240000 });
+  }
+  return { ok: true, created, venvDir: targetVenv, pythonBin: venvPy, warmup };
+}
+
+/**
+ * Start the hot SpeechBrain ECAPA-TDNN FastAPI microservice automatically (skips if already reachable).
+ * Returns `{ ok, startedByUs, pid, url, stop() }`.
+ */
+export async function startVoiceGuardService({
+  host = "127.0.0.1",
+  port = 8766,
+  voiceDir,
+  assistantHome,
+  connectAiHome,
+  pythonBin = null,
+  readyTimeoutMs = 20000,
+} = {}) {
+  const dir = resolveVoiceDir({ assistantHome, connectAiHome, voiceDir });
+  const config = loadVoiceGuardConfig({ assistantHome, connectAiHome, voiceDir: dir });
+  const url = `http://${host}:${port}`;
+
+  const existing = await tryServiceFetch(url, "/health", { method: "GET" }, 1000);
+  if (existing?.ok) {
+    return { ok: true, startedByUs: false, pid: null, url, stop: async () => {} };
+  }
+
+  const bin = resolveVoicePythonBin(pythonBin || config.pythonBin, { connectAiHome });
+  const child = spawn(
+    bin,
+    [VOICE_BACKEND_SCRIPT, "--voice-dir", dir, "serve", "--host", host, "--port", String(port)],
+    {
+      stdio: "ignore",
+      windowsHide: true,
+      env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+    },
+  );
+
+  const deadline = Date.now() + readyTimeoutMs;
+  let ready = false;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) break;
+    const h = await tryServiceFetch(url, "/health", { method: "GET" }, 800);
+    if (h?.ok) {
+      ready = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+
+  const stop = async () => {
+    try {
+      if (child && child.exitCode === null) child.kill();
+    } catch {}
+  };
+
+  return { ok: ready, startedByUs: true, pid: child.pid || null, url, stop };
+}
+
+function runPythonVoiceCli(args, { voiceDir, pythonBin, connectAiHome, timeout = 120000 } = {}) {
+  const bin = resolveVoicePythonBin(pythonBin, { connectAiHome });
   const fullArgs = [VOICE_BACKEND_SCRIPT];
   if (voiceDir) fullArgs.push("--voice-dir", voiceDir);
   fullArgs.push(...args);
@@ -506,6 +769,9 @@ export async function getVoiceGuardStatus(opts = {}) {
     ok: Boolean(backendStatus?.ok),
     serviceRunning,
     serviceUrl: config.serviceUrl,
+    venvDir: resolveVoiceVenvDir(opts),
+    venvInstalled: existsSync(getVenvPythonPath(resolveVoiceVenvDir(opts))),
+    googleCalendar: getGoogleCalendarStatus(opts),
     config,
     backend: backendStatus,
     enrolled: Boolean(backendStatus?.enrolled),
@@ -708,6 +974,7 @@ export async function verifyAndExecuteVoiceCommand(
     filename = "command.wav",
     mimeType = "audio/wav",
     transcriptHint = "",
+    challengeId = "",
     topic = "general",
     threshold,
     home,
@@ -804,7 +1071,7 @@ export async function verifyAndExecuteVoiceCommand(
     };
   }
 
-  // Replay-Attack Guard (Wake Word / Today Date check)
+  // Replay-Attack Guard 1: Wake Word / Today Date check
   const wakeCheck = checkWakeWord(transcript, config.wakeWords);
   const wakePassed = !config.requireWakeWord || Boolean(parsed.wakeWordMatched) || wakeCheck.matched;
   if (!wakePassed) {
@@ -829,8 +1096,36 @@ export async function verifyAndExecuteVoiceCommand(
     };
   }
 
-  // Gate 3: Execute Calendar Action or ELDO Assistant Instruction
+  // Replay-Attack Guard 2: Optional Dynamic One-Time Spoken Challenge Nonce
+  if (config.requireDynamicChallenge || challengeId) {
+    const ch = consumeVoiceChallenge(challengeId, transcript);
+    if (!ch.ok) {
+      appendVoiceAudit(
+        {
+          action: "verify",
+          allowed: false,
+          stage: "dynamic_challenge",
+          score: verification.score,
+          reason: ch.reason,
+          transcript,
+        },
+        { ...opts, voiceDir: dir },
+      );
+      return {
+        ok: false,
+        blocked: true,
+        statusCode: 403,
+        stage: "dynamic_challenge",
+        verification,
+        transcript,
+        reply: `🛡️ 1회용 동적 챌린지 검증 실패 (${ch.reason}): 화면에 표시된 2자리 보안 숫자를 함께 말씀해 주세요.`,
+      };
+    }
+  }
+
+  // Gate 3: Execute Calendar Action (with optional live Google Calendar bidirectional sync) or ELDO Assistant Instruction
   const intent = parsed.intent || "assistant_command";
+  const gcalConnected = getGoogleCalendarStatus(opts).connected;
   let actionResult = null;
   let reply = "";
 
@@ -848,13 +1143,38 @@ export async function verifyAndExecuteVoiceCommand(
       },
       opts,
     );
+    if (gcalConnected) {
+      try {
+        const gRes = await createGoogleCalendarEvent(actionResult.event, opts);
+        updateCalendarEvent(
+          actionResult.event.id,
+          { googleEventId: gRes.googleEventId, googleHtmlLink: gRes.htmlLink },
+          opts,
+        );
+        actionResult.googleSynced = true;
+        actionResult.event.googleEventId = gRes.googleEventId;
+        if (gRes.htmlLink) actionResult.event.googleCalendarUrl = gRes.htmlLink;
+      } catch (err) {
+        actionResult.googleSyncError = err?.message || String(err);
+      }
+    }
     const ev = actionResult.event;
     reply =
       parsed.reply ||
-      `📅 본인 음성 인증 완료! 일정을 등록했어요:\n- **${ev.title}** (${ev.date}${ev.startTime ? ` ${ev.startTime}` : ""})`;
+      `📅 본인 음성 인증 완료! 일정을 등록했어요${actionResult.googleSynced ? " (Google 캘린더 자동 동기화됨)" : ""}:\n- **${ev.title}** (${ev.date}${ev.startTime ? ` ${ev.startTime}` : ""})`;
   } else if (intent === "calendar_delete") {
     const cal = parsed.calendar || {};
     actionResult = deleteCalendarEvent(cal.query || cal.title || "", { date: cal.date || "", ...opts });
+    if (gcalConnected && actionResult.deleted?.length) {
+      for (const delEv of actionResult.deleted) {
+        if (delEv.googleEventId) {
+          try {
+            await deleteGoogleCalendarEvent(delEv.googleEventId, opts);
+            actionResult.googleSynced = true;
+          } catch {}
+        }
+      }
+    }
     if (actionResult.deletedCount > 0) {
       const names = actionResult.deleted.map((e) => `${e.title} (${e.date})`).join(", ");
       reply = parsed.reply || `🗑️ 본인 음성 인증 완료! 일정 ${actionResult.deletedCount}건을 삭제했어요: ${names}`;

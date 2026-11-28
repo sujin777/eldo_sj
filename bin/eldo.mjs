@@ -64,18 +64,7 @@ import {
   runLiveBenchmark,
   formatBenchmarkMarkdown,
 } from "../sdk/eldo-benchmark.mjs";
-import {
-  VOICE_BACKEND_SCRIPT,
-  getVoiceGuardStatus,
-  saveVoiceGuardConfig,
-  enrollOwnerVoice,
-  resetOwnerVoice,
-  verifySpeakerVoice,
-  listCalendarEvents,
-  addCalendarEvent,
-  deleteCalendarEvent,
-  exportCalendarIcs,
-} from "../sdk/eldo-voice.mjs";
+import { runVoiceCommand, runCalendarCommand } from "./commands/voice-calendar.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -200,6 +189,7 @@ const VALUE_FLAGS = new Set([
   "--profile", "--browser", "--source-profile", "--folder", "--desc", "--description",
   "--topic", "--port", "--host", "--provider", "--model", "--base-url", "--cron", "--title", "--tag",
   "--category", "--ids", "--wait", "--threshold", "--label", "--date", "--time", "--location", "--notes",
+  "--tls-cert", "--tls-key", "--voice-port", "--client-id", "--client-secret",
 ]);
 
 function detectAgentDirs(env = process.env, home = homedir()) {
@@ -1294,29 +1284,53 @@ async function cmdAssistant() {
 async function cmdMobile() {
   const port = Number(flagVal("--port")) || 8765;
   const host = flagVal("--host") || "0.0.0.0";
-  const srv = await startMobileServer({ port, host });
+  const enableHttps = hasFlag("--https");
+  const autoVoiceService = !hasFlag("--no-voice");
+  const voicePort = Number(flagVal("--voice-port")) || 8766;
+  const srv = await startMobileServer({
+    port,
+    host,
+    https: enableHttps,
+    tlsCert: flagVal("--tls-cert") || null,
+    tlsKey: flagVal("--tls-key") || null,
+    autoVoiceService,
+    voicePort,
+  });
 
   if (hasFlag("--json")) {
     console.log(JSON.stringify({
       ok: true,
+      protocol: srv.protocol,
       port: srv.port,
       host: srv.host,
       pin: srv.pin,
       localUrl: srv.localUrl,
       lanUrls: srv.lanUrls,
+      tls: srv.tls,
+      voiceService: srv.voiceService ? { ok: srv.voiceService.ok, url: srv.voiceService.url, pid: srv.voiceService.pid } : null,
       workspace: srv.workspace,
     }, null, 2));
   } else {
     header();
-    console.log(sectionHeader("ELDO MOBILE PWA & PERSONAL AI ASSISTANT SERVER", { accent: true, tag: okPill(" ● LIVE ") }));
+    console.log(sectionHeader(`ELDO MOBILE PWA (${srv.protocol.toUpperCase()}) & VOICE GUARD SERVER`, { accent: true, tag: okPill(" ● LIVE ") }));
     console.log(railLine(`${padRight(dim("PC / Local"), 16)} ${goldHi(srv.localUrl)}`, { accent: true }));
     for (const l of srv.lanUrls) {
       console.log(railLine(`${padRight(dim(`Phone (${l.interface})`), 16)} ${bold(ok(l.pairUrl))}`, { accent: true }));
     }
     console.log(railLine(`${padRight(dim("6-Digit PIN"), 16)} ${goldBadge(bold(` ${srv.pin} `))}`, { accent: true }));
+    if (srv.tls) {
+      console.log(railLine(`${padRight(dim("HTTPS TLS"), 16)} ${ok(`✓ active (${srv.tls.generator})`)} ${dim(srv.tls.certPath)}`, { accent: true }));
+    }
+    if (srv.voiceService) {
+      console.log(railLine(`${padRight(dim("Voice Guard"), 16)} ${srv.voiceService.ok ? ok(`● SpeechBrain ECAPA-TDNN (${srv.voiceService.url})`) : dim("○ on-demand CLI fallback")}`, { accent: true }));
+    }
     console.log(railLine(`${padRight(dim("Workspace"), 16)} ${white(srv.workspace)}`, { accent: true }));
     console.log(railLine("", { accent: true }));
-    console.log(railLine(soft("같은 Wi-Fi에 연결된 스마트폰 브라우저에서 위 Phone 주소를 열면 1초 만에 연결됩니다."), { accent: true }));
+    if (enableHttps) {
+      console.log(railLine(soft("HTTPS 활성화: 스마트폰 브라우저에서 자체 서명 인증서 경고를 1회 수락하면 Wi-Fi 마이크 녹음과 PWA 설치가 모두 작동합니다."), { accent: true }));
+    } else {
+      console.log(railLine(soft("같은 Wi-Fi 스마트폰에서 위 주소를 열면 즉시 연결됩니다. 스마트폰 마이크 녹음엔 `--https` 옵션을 권장합니다."), { accent: true }));
+    }
     console.log(railLine(dim("iPhone Safari / Android Chrome에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있습니다. (종료: Ctrl+C)"), { accent: true }));
     console.log("");
   }
@@ -1395,135 +1409,25 @@ async function cmdBenchmark() {
 }
 
 async function cmdVoice() {
-  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
-  const sub = pos[0] || "status";
-  const json = hasFlag("--json");
-
-  if (sub === "setup") {
-    const reqPath = join(ROOT, "voice", "requirements.txt");
-    console.log(`${gold("❯")} Installing SpeechBrain (ECAPA-TDNN) & warming up model...`);
-    const pip = spawnSync("python", ["-m", "pip", "install", "-r", reqPath], { stdio: "inherit" });
-    if (pip.status !== 0) process.exit(pip.status || 1);
-    const warm = spawnSync("python", [VOICE_BACKEND_SCRIPT, "warmup"], { stdio: "inherit" });
-    process.exit(warm.status || 0);
-  }
-
-  if (sub === "serve") {
-    const host = flagVal("--host") || "127.0.0.1";
-    const port = flagVal("--port") || "8766";
-    console.log(`${ok("✓")} Starting SpeechBrain (ECAPA-TDNN) Voice Guard on http://${host}:${port} ...`);
-    const srv = spawnSync("python", [VOICE_BACKEND_SCRIPT, "serve", "--host", host, "--port", port], { stdio: "inherit" });
-    process.exit(srv.status || 0);
-  }
-
-  if (sub === "enroll") {
-    const file = pos[1];
-    if (!file || !existsSync(file)) {
-      console.error(`Usage: ${CLI_CMD} voice enroll <audio.wav> [--label owner] [--append]`);
-      process.exit(1);
-    }
-    const res = await enrollOwnerVoice({
-      audioBuffer: readFileSync(file),
-      filename: basename(file),
-      label: flagVal("--label") || "owner",
-      append: hasFlag("--append"),
-    });
-    if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-    console.log(res.ok ? `${ok("✓")} Owner voiceprint enrolled (${res.model}, samples=${res.sampleCount}, dim=${res.embeddingDim})` : `× Enroll failed: ${res.error}`);
-    return;
-  }
-
-  if (sub === "verify") {
-    const file = pos[1];
-    if (!file || !existsSync(file)) {
-      console.error(`Usage: ${CLI_CMD} voice verify <audio.wav> [--threshold 0.35]`);
-      process.exit(1);
-    }
-    const threshold = flagVal("--threshold") ? Number(flagVal("--threshold")) : undefined;
-    const res = await verifySpeakerVoice({ audioBuffer: readFileSync(file), filename: basename(file), threshold });
-    if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-    console.log(res.verified ? `${ok("✓ VERIFIED")} score=${res.score} >= ${res.threshold}` : `${amber("✗ BLOCKED")} score=${res.score} < ${res.threshold} (${res.reason})`);
-    return;
-  }
-
-  if (sub === "reset") {
-    const res = await resetOwnerVoice();
-    if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-    console.log(`${ok("✓")} Owner voiceprint reset.`);
-    return;
-  }
-
-  if (sub === "config") {
-    const patch = {};
-    if (flagVal("--threshold")) patch.threshold = Number(flagVal("--threshold"));
-    const cfg = saveVoiceGuardConfig(patch);
-    console.log(JSON.stringify(cfg, null, 2));
-    return;
-  }
-
-  const st = await getVoiceGuardStatus();
-  if (json) { console.log(JSON.stringify(st, null, 2)); return; }
-  header();
-  console.log(sectionHeader("ELDO OWNER VOICE GUARD (SPEECHBRAIN ECAPA-TDNN)", { accent: true }));
-  console.log(railLine(`${padRight(dim("Engine / Model"), 18)} ${bold(goldHi(st.config.model))}`, { accent: true }));
-  console.log(railLine(`${padRight(dim("SpeechBrain"), 18)} ${st.speechbrainInstalled ? ok("✓ installed") : amber("○ not installed (eldo voice setup)")}`, { accent: true }));
-  console.log(railLine(`${padRight(dim("Owner Enrolled"), 18)} ${st.enrolled ? ok(`✓ yes (${st.backend?.owner?.sampleCount || 1} sample)`) : dim("○ not enrolled yet")}`, { accent: true }));
-  console.log(railLine(`${padRight(dim("Threshold"), 18)} ${white(String(st.config.threshold))}  ${dim(`(wake-word guard: ${st.config.requireWakeWord ? st.config.wakeWords.join(", ") : "off"})`)}`, { accent: true }));
-  console.log(railLine(`${padRight(dim("Gemini Audio"), 18)} ${st.geminiReady ? ok("✓ GEMINI_API_KEY ready") : dim("○ offline Korean parser fallback")}`, { accent: true }));
-  console.log(railLine(`${padRight(dim("FastAPI Service"), 18)} ${st.serviceRunning ? ok(`● ${st.serviceUrl}`) : dim(`○ on-demand CLI (start hot server: ${CLI_CMD} voice serve)`)}`, { accent: true }));
-  console.log("");
+  return runVoiceCommand({
+    rest,
+    VALUE_FLAGS,
+    hasFlag,
+    flagVal,
+    CLI_CMD,
+    ui: { header, sectionHeader, railLine, padRight, ok, amber, gold, goldHi, white, dim, bold },
+  });
 }
 
-function cmdCalendar() {
-  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
-  const sub = pos[0] || "list";
-  const json = hasFlag("--json");
-
-  if (sub === "add") {
-    const title = flagVal("--title") || pos.slice(1).join(" ").trim();
-    if (!title) {
-      console.error(`Usage: ${CLI_CMD} calendar add "팀 미팅" [--date YYYY-MM-DD] [--time HH:MM] [--location "..."]`);
-      process.exit(1);
-    }
-    const res = addCalendarEvent({
-      title,
-      date: flagVal("--date") || undefined,
-      startTime: flagVal("--time") || "",
-      location: flagVal("--location") || "",
-      notes: flagVal("--notes") || "",
-      source: "cli",
-    });
-    if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-    console.log(`${ok("✓")} Added event: ${bold(white(res.event.title))} (${res.event.date}${res.event.startTime ? ` ${res.event.startTime}` : ""})`);
-    console.log(`  Google Calendar: ${gold(res.event.googleCalendarUrl)}`);
-    return;
-  }
-
-  if (sub === "delete" || sub === "rm" || sub === "remove") {
-    const q = pos.slice(1).join(" ").trim();
-    const res = deleteCalendarEvent(q, { date: flagVal("--date") || "" });
-    if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-    console.log(res.deletedCount > 0 ? `${ok("✓")} Deleted ${res.deletedCount} event(s).` : `No matching event found.`);
-    return;
-  }
-
-  if (sub === "export") {
-    process.stdout.write(exportCalendarIcs());
-    return;
-  }
-
-  const res = listCalendarEvents({ date: flagVal("--date") || "", query: pos[0] === "list" ? pos.slice(1).join(" ") : "" });
-  if (json) { console.log(JSON.stringify(res, null, 2)); return; }
-  header();
-  console.log(sectionHeader(`ELDO CALENDAR (${res.count} EVENTS)`, { accent: true }));
-  if (!res.events.length) {
-    console.log(railLine(dim(`No events yet. Add one with: ${CLI_CMD} calendar add "팀 미팅" --time 15:00`), { accent: true }));
-  } else {
-    for (const e of res.events) {
-      console.log(railLine(`${goldHi(e.date)} ${padRight(dim(e.startTime || "all-day"), 8)} ${bold(white(e.title))} ${dim(`[${e.id}]`)}`, { accent: true }));
-    }
-  }
-  console.log("");
+async function cmdCalendar() {
+  return runCalendarCommand({
+    rest,
+    VALUE_FLAGS,
+    hasFlag,
+    flagVal,
+    CLI_CMD,
+    ui: { header, sectionHeader, railLine, padRight, ok, amber, gold, goldHi, white, dim, bold },
+  });
 }
 
 function cmdDownload() {
@@ -1594,9 +1498,9 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("profile [list|create|use|delete]"), 40)} ${soft("Manage isolated multi-account ELDO browser profiles")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("import [list|bookmarks] [--browser]"), 40)} ${soft("Import Chrome/Edge/Brave bookmarks into ELDO cleanly")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("assistant [init|chat|memory|plugins]"), 40)} ${soft("Nanobot-style extensible personal AI assistant CLI")}`, { accent: true }));
-  console.log(railLine(`${padRight(amber("mobile|webui [--port 8765]"), 40)} ${soft("Start smartphone-ready Mobile PWA & PIN-paired remote UI")}`, { accent: true }));
-  console.log(railLine(`${padRight(amber("voice [status|setup|serve|enroll|verify]"), 40)} ${soft("Owner-only SpeechBrain (ECAPA-TDNN) voice guard & Gemini audio")}`, { accent: true }));
-  console.log(railLine(`${padRight(amber("calendar [list|add|delete|export]"), 40)} ${soft("Manage ELDO & Google Calendar events (voice-verified ready)")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("mobile|webui [--port 8765] [--https]"), 40)} ${soft("Start smartphone-ready HTTP/HTTPS PWA & auto SpeechBrain server")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("voice [status|setup|serve|enroll|verify]"), 40)} ${soft("Owner-only SpeechBrain (ECAPA-TDNN) voice guard & isolated venv")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("calendar [list|add|delete|connect|sync]"), 40)} ${soft("Manage ELDO & bidirectional Google Calendar events")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("benchmark [--category|--dry-run|--json]"), 40)} ${soft("Run 21 monetization platform automation benchmark in ELDO")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 14 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 40)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
@@ -1636,7 +1540,7 @@ switch (cmd) {
   case "assistant": case "ai": await cmdAssistant(); break;
   case "mobile": case "webui": await cmdMobile(); break;
   case "voice": await cmdVoice(); break;
-  case "calendar": case "cal": cmdCalendar(); break;
+  case "calendar": case "cal": await cmdCalendar(); break;
   case "benchmark": case "bench": await cmdBenchmark(); break;
   case "list": cmdList(); break;
   case "info": cmdInfo(); break;

@@ -56,8 +56,15 @@ import {
   exportCalendarIcs,
   parseKoreanCalendarIntent,
   checkWakeWord,
+  issueVoiceChallenge,
+  matchesDynamicChallenge,
+  consumeVoiceChallenge,
+  syncCalendarWithGoogle,
   verifyAndExecuteVoiceCommand,
 } from "../sdk/eldo-voice.mjs";
+import { saveGoogleCalendarAuth } from "../sdk/eldo-gcal.mjs";
+import { ensureLocalTlsCert } from "../sdk/eldo-tls.mjs";
+import https from "node:https";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(ROOT, "bin", "eldo.mjs");
@@ -985,12 +992,164 @@ test("Owner Voice Guard (SpeechBrain ECAPA-TDNN pipeline), Replay-Attack defense
     assert.equal(icsRes.status, 200);
     assert.match(await icsRes.text(), /SUMMARY:팀 미팅/);
 
-    // Verify Browser HTML renders SpeechBrain Voice Guard & Calendar UI
+    // Verify Browser HTML & modular static assets render SpeechBrain Voice Guard & AudioWorklet
     const html = await (await fetch(`${base}/`)).text();
     assert.match(html, /SpeechBrain ECAPA-TDNN/);
     assert.match(html, /tab-voice/);
+    const workletJs = await (await fetch(`${base}/assets/pcm-worklet.js`)).text();
+    assert.match(workletJs, /AudioWorkletProcessor/);
+    const appJs = await (await fetch(`${base}/assets/app.js`)).text();
+    assert.match(appJs, /trimSilencePcm/);
   } finally {
     await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("P0 Local HTTPS TLS cert generation & HTTPS Mobile PWA server work cleanly", async () => {
+  const tmpRoot = makeTempDir("eldo-https-");
+  const assistantHome = join(tmpRoot, "assistant");
+  const browserHome = join(tmpRoot, "browser");
+  mkdirSync(browserHome, { recursive: true });
+
+  const cert1 = ensureLocalTlsCert({ assistantHome, lanIps: ["192.168.0.50"] });
+  assert.equal(cert1.ok, true);
+  assert.equal(cert1.reused, false);
+  assert.match(cert1.cert, /BEGIN CERTIFICATE/);
+  assert.match(cert1.key, /PRIVATE KEY/);
+
+  const cert2 = ensureLocalTlsCert({ assistantHome, lanIps: ["192.168.0.50"] });
+  assert.equal(cert2.reused, true);
+
+  const srv = await startMobileServer({
+    host: "127.0.0.1",
+    port: 0,
+    https: true,
+    home: browserHome,
+    assistantHome,
+    pin: "777888",
+  });
+  try {
+    assert.equal(srv.protocol, "https");
+    assert.match(srv.localUrl, /^https:\/\/127\.0\.0\.1:/);
+
+    const health = await new Promise((resolveReq, rejectReq) => {
+      const req = https.get(
+        `https://127.0.0.1:${srv.port}/api/health`,
+        { rejectUnauthorized: false },
+        (res) => {
+          let buf = "";
+          res.on("data", (d) => (buf += d));
+          res.on("end", () => resolveReq(JSON.parse(buf)));
+        },
+      );
+      req.on("error", rejectReq);
+    });
+    assert.equal(health.ok, true);
+    assert.equal(health.protocol, "https");
+  } finally {
+    await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("P1 Dynamic 1-time anti-replay challenge & bidirectional Google Calendar sync work cleanly", async () => {
+  const tmpRoot = makeTempDir("eldo-gcal-challenge-");
+  const assistantHome = join(tmpRoot, "assistant");
+  const voiceDir = join(assistantHome, "voice");
+
+  // 1) Dynamic 1-time spoken challenge (single-use + Korean pronunciation support)
+  assert.equal(matchesDynamicChallenge("엘도 사십칠 내일 일정 알려줘", "47"), true);
+  assert.equal(matchesDynamicChallenge("엘도 47 내일 일정 알려줘", "47"), true);
+  assert.equal(matchesDynamicChallenge("엘도 99 내일 일정 알려줘", "47"), false);
+
+  const ch = issueVoiceChallenge();
+  assert.match(ch.code, /^\d{2}$/);
+  const okAttempt = consumeVoiceChallenge(ch.challengeId, `엘도 ${ch.code} 오늘 일정 보여줘`);
+  assert.equal(okAttempt.ok, true);
+  // Replaying same challengeId a second time MUST fail
+  const replayAttempt = consumeVoiceChallenge(ch.challengeId, `엘도 ${ch.code} 오늘 일정 보여줘`);
+  assert.equal(replayAttempt.ok, false);
+  assert.equal(replayAttempt.reason, "CHALLENGE_MISSING_OR_EXPIRED");
+
+  // 2) Bidirectional Google Calendar REST API sync against local mock Google API server
+  const remoteEvents = [
+    {
+      id: "g-remote-1",
+      summary: "구글 기존 회의",
+      start: { dateTime: "2026-12-01T10:00:00+09:00" },
+      end: { dateTime: "2026-12-01T11:00:00+09:00" },
+      htmlLink: "https://calendar.google.com/event?eid=g-remote-1",
+    },
+  ];
+  const createdOnGoogle = [];
+
+  const mockGcal = http.createServer((req, res) => {
+    assert.equal(req.headers.authorization, "Bearer mock-gcal-token");
+    if (req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ items: remoteEvents }));
+      return;
+    }
+    if (req.method === "POST") {
+      let body = "";
+      req.on("data", (d) => (body += d));
+      req.on("end", () => {
+        const parsed = JSON.parse(body);
+        createdOnGoogle.push(parsed);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            id: `g-pushed-${createdOnGoogle.length}`,
+            summary: parsed.summary,
+            start: parsed.start,
+            end: parsed.end,
+            htmlLink: `https://calendar.google.com/event?eid=g-pushed-${createdOnGoogle.length}`,
+          }),
+        );
+      });
+      return;
+    }
+    res.writeHead(204);
+    res.end();
+  });
+
+  await new Promise((r) => mockGcal.listen(0, "127.0.0.1", r));
+  const apiBase = `http://127.0.0.1:${mockGcal.address().port}`;
+  try {
+    saveGoogleCalendarAuth(
+      { accessToken: "mock-gcal-token", expiresAt: Date.now() + 3600_000 },
+      { assistantHome },
+    );
+    addCalendarEvent({ title: "로컬 신규 일정", date: "2026-12-02", startTime: "14:00" }, { assistantHome });
+
+    const synced = await syncCalendarWithGoogle({ assistantHome, apiBase });
+    assert.equal(synced.ok, true);
+    assert.equal(synced.pulled, 1);
+    assert.equal(synced.pushed, 1);
+    assert.equal(synced.total, 2);
+    assert.equal(createdOnGoogle.length, 1);
+    assert.equal(createdOnGoogle[0].summary, "로컬 신규 일정");
+
+    // Verify local DB now has both pulled and pushed googleEventIds
+    const allLocal = listCalendarEvents({ assistantHome }).events;
+    assert.ok(allLocal.some((e) => e.googleEventId === "g-remote-1" && e.title === "구글 기존 회의"));
+    assert.ok(allLocal.some((e) => e.googleEventId === "g-pushed-1" && e.title === "로컬 신규 일정"));
+
+    // Verify dynamic challenge enforcement inside verifyAndExecuteVoiceCommand
+    const ch2 = issueVoiceChallenge();
+    const blocked = await verifyAndExecuteVoiceCommand({
+      audioBuffer: Buffer.from("RIFF0000WAVE"),
+      transcriptHint: "엘도 00 오늘 일정 보여줘",
+      challengeId: ch2.challengeId,
+      assistantHome,
+      voiceDir,
+      verifierOverride: async () => ({ ok: true, verified: true, score: 0.9, threshold: 0.35 }),
+    });
+    assert.equal(blocked.blocked, true);
+    assert.equal(blocked.stage, "dynamic_challenge");
+  } finally {
+    await new Promise((r) => mockGcal.close(r));
     rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

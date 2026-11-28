@@ -131,6 +131,9 @@ def load_audio_mono_16k(audio_path: str):
     if tensor.numel() < int(SAMPLE_RATE * 0.25):
         raise ValueError("Audio clip is too short (< 0.25s). Please record at least 1 second.")
 
+    # Energy-based VAD: trim leading/trailing silence & ambient fan hum so ECAPA-TDNN focuses on speech
+    tensor = trim_silence(tensor, SAMPLE_RATE)
+
     # Peak normalize lightly to handle quiet microphones without amplifying pure silence
     peak = float(tensor.abs().max().item())
     if peak < 1e-4:
@@ -139,6 +142,36 @@ def load_audio_mono_16k(audio_path: str):
         tensor = tensor / max(peak, 1e-6) * 0.95
 
     return tensor, SAMPLE_RATE
+
+
+def trim_silence(tensor, sr: int = SAMPLE_RATE, frame_ms: int = 30, pad_ms: int = 120):
+    """Lightweight energy-based Voice Activity Detection (VAD) to remove leading/trailing silence."""
+    import torch
+
+    n = tensor.numel()
+    frame_len = max(1, int(sr * frame_ms / 1000))
+    if n <= frame_len * 4:
+        return tensor
+
+    num_frames = n // frame_len
+    frames = tensor[: num_frames * frame_len].view(num_frames, frame_len)
+    rms = torch.sqrt(torch.mean(frames * frames, dim=1) + 1e-12)
+    peak_rms = float(rms.max().item())
+    if peak_rms < 1e-4:
+        return tensor
+
+    # Adaptive threshold: 10% of peak RMS (floored at 0.004)
+    thresh = max(0.004, peak_rms * 0.10)
+    active = (rms >= thresh).nonzero(as_tuple=False).view(-1)
+    if active.numel() == 0:
+        return tensor
+
+    pad_frames = max(1, int(pad_ms / frame_ms))
+    start_f = max(0, int(active[0].item()) - pad_frames)
+    end_f = min(num_frames, int(active[-1].item()) + 1 + pad_frames)
+    trimmed = tensor[start_f * frame_len : min(n, end_f * frame_len)]
+    # Keep original if aggressive trim would make clip shorter than 0.4s
+    return trimmed if trimmed.numel() >= int(sr * 0.4) else tensor
 
 
 class SpeechBrainSpeakerGuard:

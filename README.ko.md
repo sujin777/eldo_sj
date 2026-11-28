@@ -235,17 +235,18 @@ ELDO 브라우저 및 스마트폰 Mobile PWA(`🎙️ 음성·일정` 탭, 툴�
    - 등록된 일정은 `~/.connect-ai/assistant/calendar.json`에 보존되며, **Google 캘린더 1클릭 등록 링크** 및 **`.ics` 내보내기**를 지원합니다.
 
 ```bash
-# SpeechBrain (ECAPA-TDNN) 설치 및 모델 워밍업
+# 1) SpeechBrain (ECAPA-TDNN) 독립 venv(~/.connect-ai/voice-venv) 설치 및 모델 워밍업
 npx sujin777/eldo_sj voice setup
 npx sujin777/eldo_sj voice status
 
-# (선택) 상주형 고속 화자 검증 서버 실행 (매 요청 ~50~200ms)
-npx sujin777/eldo_sj voice serve --port 8766
+# 2) HTTPS 스마트폰 PWA + SpeechBrain 고속 검증 서버 통합 자동 실행 (Wi-Fi 마이크 녹음 지원!)
+npx sujin777/eldo_sj mobile --port 8765 --https   # https://<내PC-IP>:8765/#voice
 
-# ELDO 브라우저 / 스마트폰에서 음성 등록·지시·일정 관리 열기
-npx sujin777/eldo_sj mobile --port 8765   # 브라우저에서 http://127.0.0.1:8765/#voice
+# 3) Google 캘린더 양방향 OAuth 연결 & 동기화 (선택)
+npx sujin777/eldo_sj calendar connect
+npx sujin777/eldo_sj calendar sync
 
-# 터미널에서 일정 직접 관리
+# 4) 터미널에서 일정 직접 관리
 npx sujin777/eldo_sj calendar add "팀 미팅" --date 2026-11-30 --time 15:00
 npx sujin777/eldo_sj calendar list
 npx sujin777/eldo_sj calendar delete "팀 미팅"
@@ -305,10 +306,10 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - Wi-Fi 6자리 PIN 보안 페어링 **스마트폰 Mobile PWA**(`eldo mobile` · `Run.bat`) 및 PC 모바일 뷰포트 모드(`eldo start --mobile`)
 - **원천 저장소(`sujin777/eldo` `e4a1385`) 동기화 & 21종 벤치마크 러너 추가**:
   - `three` AI 직원 누락 `install` 인자 반영, Windows Node 26 `DEP0190` 경고 제거, `eldo benchmark` 21종 자동화 테스트 러너 추가
-- **본인 목소리 보안 인증 (`SpeechBrain ECAPA-TDNN`) · Gemini 오디오 · 일정 관리 통합**:
-  - `voice/speaker_guard.py` (`speechbrain/spkrec-ecapa-voxceleb` 192차원 성문 벡터 + FastAPI 고속 서버/CLI + `google-genai` 오디오 직접 입력)
-  - `sdk/eldo-voice.mjs` (3단계 화자 검증 파이프라인, 리플레이 공격 호출어 방어, 감사 로그 `audit.jsonl`, 영구 일정 저장소 `calendar.json`, Google 캘린더 원클릭 링크, `.ics` 내보내기)
-  - 브라우저 16kHz PCM→WAV 녹음기 · 실시간 마이크 레벨 미터 · `🎙️ 음성·일정` 탭 · 확장 팝업 바로가기 및 단위 테스트 19종(`npm test`) 전량 통과
+- **본인 목소리 보안 인증 (`SpeechBrain ECAPA-TDNN`) · Gemini 오디오 · 일정 관리 & P0~P2 고도화**:
+  - **P0 (스마트폰 HTTPS & 독립 venv 통합 기동)**: `sdk/eldo-tls.mjs` 로컬 SAN 자체 서명 HTTPS 인증서 자동 생성(`eldo mobile --https`로 Wi-Fi 스마트폰 마이크·PWA 허용), `~/.connect-ai/voice-venv` 독립 Python 가상환경 설치(`eldo voice setup`), `eldo mobile` 실행 시 SpeechBrain FastAPI 서버 자동 기동·종료 통합
+  - **P1 (Google 캘린더 양방향 동기화 · AudioWorklet + VAD · 1회용 동적 챌린지)**: `sdk/eldo-gcal.mjs` Google Calendar API v3 OAuth 2.0 양방향 동기화(`eldo calendar connect` / `sync`), `assets/mobile-ui/pcm-worklet.js` AudioWorklet 녹음기 + 클라이언트/서버 에너지 기반 VAD 무음 제거, 1회용 2자리 동적 숫자 챌린지(한국어 발음 인식 포함) 리플레이 방어
+  - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리, CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 SPA DOM 안정화 대기 폴링 및 `ERR_ABORTED` 재시도 추가, 자동화 테스트 **21종(`npm test`)** 전량 통과
 
 </details>
 

@@ -66,6 +66,14 @@
       "types": "./sdk/eldo-voice.d.ts",
       "import": "./sdk/eldo-voice.mjs"
     },
+    "./gcal": {
+      "types": "./sdk/eldo-gcal.d.ts",
+      "import": "./sdk/eldo-gcal.mjs"
+    },
+    "./tls": {
+      "types": "./sdk/eldo-tls.d.ts",
+      "import": "./sdk/eldo-tls.mjs"
+    },
     "./registry": "./registry/employees.json",
     "./services": "./registry/services.json",
     "./benchmarks": "./registry/benchmarks.json"

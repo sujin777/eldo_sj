@@ -1,10 +1,12 @@
 export const VOICE_BACKEND_SCRIPT: string;
+export const VOICE_REQUIREMENTS_FILE: string;
 
 export interface VoiceGuardConfig {
   engine: string;
   model: string;
   threshold: number;
   requireWakeWord: boolean;
+  requireDynamicChallenge: boolean;
   wakeWords: string[];
   serviceUrl: string;
   geminiModel: string;
@@ -15,6 +17,8 @@ export interface VoiceGuardConfig {
 
 export interface CalendarEvent {
   id: string;
+  googleEventId?: string;
+  googleHtmlLink?: string;
   title: string;
   date: string;
   startTime: string;
@@ -28,6 +32,11 @@ export interface CalendarEvent {
 }
 
 export function resolveVoiceDir(opts?: { assistantHome?: string; connectAiHome?: string; voiceDir?: string }): string;
+export function resolveVoiceVenvDir(opts?: { venvDir?: string; connectAiHome?: string }): string;
+export function getVenvPythonPath(venvDir: string): string;
+export function resolveVoicePythonBin(preferred?: string | null, opts?: { venvDir?: string; connectAiHome?: string }): string;
+export function setupVoiceVenv(opts?: { venvDir?: string; connectAiHome?: string; assistantHome?: string; voiceDir?: string; skipWarmup?: boolean }): Record<string, unknown>;
+export function startVoiceGuardService(opts?: { host?: string; port?: number; voiceDir?: string; assistantHome?: string; connectAiHome?: string; pythonBin?: string | null; readyTimeoutMs?: number }): Promise<{ ok: boolean; startedByUs: boolean; pid: number | null; url: string; stop: () => Promise<void> }>;
 export function resolveCalendarFile(opts?: { assistantHome?: string; connectAiHome?: string }): string;
 export function loadVoiceGuardConfig(opts?: { assistantHome?: string; connectAiHome?: string; voiceDir?: string }): VoiceGuardConfig;
 export function saveVoiceGuardConfig(patch: Partial<VoiceGuardConfig>, opts?: { assistantHome?: string; connectAiHome?: string; voiceDir?: string }): VoiceGuardConfig;
@@ -39,6 +48,10 @@ export function addCalendarEvent(event: { title: string; date?: string; startTim
 export function updateCalendarEvent(id: string, patch: Partial<CalendarEvent>, opts?: { assistantHome?: string; connectAiHome?: string }): { ok: boolean; event?: CalendarEvent; error?: string; file?: string };
 export function deleteCalendarEvent(idOrQuery: string, opts?: { date?: string; assistantHome?: string; connectAiHome?: string }): { ok: boolean; deletedCount: number; deleted: CalendarEvent[]; file: string; error?: string };
 export function exportCalendarIcs(opts?: { assistantHome?: string; connectAiHome?: string }): string;
+export function syncCalendarWithGoogle(opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function issueVoiceChallenge(opts?: { ttlMs?: number }): { ok: boolean; challengeId: string; code: string; promptHint: string; expiresAt: string };
+export function matchesDynamicChallenge(transcript: string, code: string): boolean;
+export function consumeVoiceChallenge(challengeId: string, transcript: string): { ok: boolean; code?: string; reason: string };
 export function checkWakeWord(transcript: string, wakeWords?: string[], now?: Date): { matched: boolean; matchedWord: string | null };
 export function parseKoreanCalendarIntent(rawText: string, now?: Date): { intent: string; calendar: Record<string, string>; command: string };
 export function getVoiceGuardStatus(opts?: { assistantHome?: string; connectAiHome?: string; voiceDir?: string }): Promise<Record<string, unknown>>;

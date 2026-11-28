@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#0b0a09" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="stylesheet" href="/assets/styles.css" />
+<title>ELDO AI · Mobile Assistant & Voice Guard</title>
+</head>
+<body>
+<header>
+  <div class="brand">◆ ELDO AI <span class="pill" id="modeBadge">Mobile PWA</span></div>
+  <span class="pill" id="browserBadge">확인 중...</span>
+</header>
+
+<main>
+  <!-- Tab 1: AI Assistant -->
+  <section id="tab-chat" class="panel active">
+    <div class="row" style="margin-bottom:8px;">
+      <select id="topicSelect" style="flex:1;"></select>
+      <button class="sec sm" onclick="newTopic()">+ 새 토픽</button>
+    </div>
+    <div class="chips">
+      <div class="chip" onclick="quickAsk('브라우저 상태 확인해 줘')">브라우저 상태</div>
+      <div class="chip" onclick="quickAsk('로그인 상태 확인해 줘')">로그인 상태</div>
+      <div class="chip" onclick="quickAsk('오늘 일정 보여줘')">오늘 일정</div>
+      <div class="chip" onclick="quickAsk('북마크에서 유튜브 찾아줘')">유튜브 북마크</div>
+      <div class="chip" onclick="quickAsk('기억 목록 보여줘')">장기 기억</div>
+    </div>
+    <div class="msgs" id="chatMsgs"></div>
+    <div class="composer">
+      <button class="sec" id="chatMicBtn" onclick="toggleQuickVoiceCmd()" title="본인 목소리 인증 명령">🎙️</button>
+      <input id="chatInput" placeholder="AI 비서에게 말해보세요 (또는 🎙️ 본인 음성 지시)..." onkeydown="if(event.key==='Enter')sendChat()" />
+      <button onclick="sendChat()">전송</button>
+    </div>
+  </section>
+
+  <!-- Tab 2: Owner Voice Guard (SpeechBrain ECAPA-TDNN) & Calendar -->
+  <section id="tab-voice" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h3 style="margin:0;">🛡️ 본인 목소리 보안 인증 (SpeechBrain ECAPA-TDNN)</h3>
+        <span class="pill" id="voiceStatusPill">확인 중...</span>
+      </div>
+      <div class="sub" id="voiceEngineMeta" style="margin-bottom:6px;">모델: speechbrain/spkrec-ecapa-voxceleb · AudioWorklet + VAD 무음 제거</div>
+      <div class="sub" id="micContextNotice" style="margin-bottom:6px;"></div>
+      <div class="meter"><div id="micLevelBar"></div></div>
+
+      <div style="margin:10px 0 6px;font-size:12px;color:var(--gold);font-weight:700;">1단계 · 본인 목소리 사전 등록 (5~10초 녹음)</div>
+      <div class="sub" style="margin-bottom:8px;">권장 문장: "엘도, 내 목소리를 등록합니다. 오늘의 일정 관리와 브라우저 지시를 본인 음성으로만 실행해 줘."</div>
+      <div class="row" style="margin-bottom:10px;">
+        <button id="enrollBtn" onclick="toggleVoiceEnroll(false)">🎙️ 본인 목소리 등록 시작</button>
+        <button class="sec sm" id="enrollMoreBtn" onclick="toggleVoiceEnroll(true)">➕ 샘플 추가 보강</button>
+        <button class="danger sm" onclick="resetVoicePrint()">초기화</button>
+      </div>
+      <div id="enrollResult" class="sub"></div>
+
+      <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
+        <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">보안 임계값 & 리플레이 공격(녹음 우회) 방어</div>
+        <div class="row" style="margin-bottom:8px;">
+          <label class="sub" style="flex:1;">유사도 기준치 (Cosine): <strong id="thrVal" style="color:var(--gold);">0.35</strong></label>
+          <input id="voiceThreshold" type="range" min="0.20" max="0.75" step="0.05" value="0.35" style="width:160px;padding:0;" oninput="document.getElementById('thrVal').textContent=Number(this.value).toFixed(2)" />
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <label class="sub" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="voiceWakeReq" type="checkbox" checked style="width:auto;" />
+            호출어 필수 (엘도 / 오늘)
+          </label>
+          <label class="sub" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="voiceDynamicChallenge" type="checkbox" style="width:auto;" />
+            1회용 동적 숫자 챌린지 (강력 리플레이 방어)
+          </label>
+        </div>
+        <div class="row">
+          <input id="voiceWakeWords" placeholder="호출어 (쉼표 구분: 엘도, eldo, 오늘)" style="flex:1;" />
+          <button class="sec sm" onclick="saveVoiceCfg()">보안 저장</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎙️ 2단계 · 본인 음성 지시 & 일정 관리</h3>
+      <div class="sub" style="margin-bottom:8px;">
+        예시: "엘도, 내일 오후 3시에 팀 미팅 일정 추가해줘" · "엘도, 오늘 일정 보여줘" · "엘도, 치과 일정 지워줘" · "엘도, 유튜브 열어줘"
+      </div>
+      <div class="challenge-banner" id="challengeBanner">
+        <div>🛡️ 1회용 보안 숫자 (함께 말하세요): <span class="challenge-code" id="challengeCode">--</span></div>
+        <button class="sec sm" onclick="refreshVoiceChallenge()">새 숫자</button>
+      </div>
+      <button class="voice-btn" id="cmdVoiceBtn" onclick="toggleVoiceCommand()">🎙️ 눌러서 본인 목소리로 지시하기</button>
+      <div id="liveCaptionHint" class="sub" style="margin-top:6px;"></div>
+      <div id="voiceGateResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h3 style="margin:0;">📅 일정 관리 (ELDO · Google 캘린더 양방향 연동)</h3>
+        <div class="row">
+          <span class="pill" id="gcalBadge">로컬 모드</span>
+          <button class="sec sm" onclick="syncGoogleCal()">🔄 Google 동기화</button>
+          <button class="sec sm" onclick="openBm('https://calendar.google.com/')">Google ↗</button>
+          <a class="pill" href="/api/calendar.ics" download="eldo-calendar.ics" style="text-decoration:none;">⬇ .ics</a>
+        </div>
+      </div>
+      <div id="gcalSyncMsg" class="sub" style="margin-bottom:8px;"></div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="calTitle" placeholder="일정 제목 (예: 팀 미팅, 치과 예약)" style="flex:2;min-width:150px;" />
+        <input id="calDate" type="date" style="flex:1;min-width:130px;" />
+        <input id="calTime" type="time" style="width:110px;" />
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="calLocation" placeholder="장소 또는 메모 (선택)" style="flex:1;" />
+        <button class="sm" onclick="addCalendarManual()">+ 일정 추가</button>
+      </div>
+      <div id="calendarList"><div class="sub">등록된 일정이 없습니다.</div></div>
+    </div>
+
+    <div class="card">
+      <h3>🔒 최근 음성 보안 감사 로그</h3>
+      <div id="voiceAuditList"><div class="sub">기록이 없습니다.</div></div>
+    </div>
+  </section>
+
+  <!-- Tab 3: ELDO Browser Remote -->
+  <section id="tab-browser" class="panel">
+    <div class="card">
+      <h3>ELDO 브라우저 원격 제어</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="openUrl" placeholder="https://www.youtube.com" style="flex:1;" />
+      </div>
+      <div class="row">
+        <button onclick="openInEldo(false)">PC 창으로 열기</button>
+        <button class="sec" onclick="openInEldo(true)">📱 모바일 화면으로 열기</button>
+        <button class="danger sm" onclick="stopEldo()">종료</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>가져온 크롬/ELDO 북마크 검색</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="bmQuery" placeholder="북마크 검색어 (예: 유튜브, 노션)" style="flex:1;" oninput="loadBookmarks()" />
+      </div>
+      <div id="bmList"></div>
+    </div>
+
+    <div class="card">
+      <h3>관련 Google 서비스 설정</h3>
+      <div class="item" style="padding-top:2px;">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">로그인된 Google 계정</div>
+          <div id="googleEmailDisplay" style="font-size:15px;font-weight:700;color:var(--gold);">확인 중...</div>
+        </div>
+        <button class="sec sm" onclick="refreshGoogleEmail()">이메일 확인</button>
+      </div>
+      <div class="item">
+        <div><div>🔑 비밀번호 관리자</div><div class="sub">passwords.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://passwords.google.com/')">열기</button>
+      </div>
+      <div class="item">
+        <div><div>💳 Google 월렛</div><div class="sub">wallet.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://wallet.google.com/')">열기</button>
+      </div>
+      <div class="item">
+        <div><div>G Google 계정</div><div class="sub" id="googleAcctSub">myaccount.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://myaccount.google.com/')">열기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>서비스 로그인 & 멀티 프로필</h3>
+      <div class="row" id="profileList" style="margin-bottom:10px;"></div>
+      <div id="authList"></div>
+    </div>
+  </section>
+
+  <!-- Tab 4: Memory & Plugins -->
+  <section id="tab-memory" class="panel">
+    <div class="card">
+      <h3>장기 기억 (MEMORY.md · 재설치 시 보존)</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="memInput" placeholder="비서가 기억할 내용을 입력하세요..." style="flex:1;" />
+        <button onclick="saveMem()">저장</button>
+      </div>
+      <div id="memList"></div>
+    </div>
+    <div class="card">
+      <h3>AI 모델 공급자 설정 (nanobot 스타일)</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <select id="cfgProvider">
+          <option value="offline">offline (무료 로컬 도구 전용)</option>
+          <option value="ollama">ollama (무료 로컬 LLM)</option>
+          <option value="openai">openai</option>
+          <option value="openrouter">openrouter</option>
+        </select>
+        <input id="cfgModel" placeholder="모델명 (예: llama3.2, gpt-4o-mini)" />
+        <input id="cfgBaseUrl" placeholder="Base URL (예: http://127.0.0.1:11434/v1)" />
+      </div>
+      <button onclick="saveCfg()">모델 설정 저장</button>
+    </div>
+    <div class="card">
+      <h3>로드된 도구 & 확장 플러그인</h3>
+      <div id="toolList"></div>
+    </div>
+  </section>
+
+  <!-- Tab 5: HITL Approvals -->
+  <section id="tab-approvals" class="panel">
+    <div class="card">
+      <h3>실시간 승인 대기 (로그인 · 2FA · 결제)</h3>
+      <button class="sec sm" onclick="refreshAll()" style="margin-bottom:8px;">새로고침</button>
+      <div id="approvalList"><div class="sub">승인 대기 항목이 없습니다.</div></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="chat" onclick="switchTab('chat', this)">💬 AI 비서</button>
+  <button data-tab="voice" onclick="switchTab('voice', this)">🎙️ 음성·일정</button>
+  <button data-tab="browser" onclick="switchTab('browser', this)">🌐 브라우저</button>
+  <button data-tab="memory" onclick="switchTab('memory', this)">🧠 기억·설정</button>
+  <button data-tab="approvals" onclick="switchTab('approvals', this)">✅ 승인</button>
+</nav>
+
+<div id="pairGate">
+  <div class="gateBox">
+    <h3 style="margin-top:0;color:var(--gold);">🔐 ELDO 스마트폰 페어링</h3>
+    <p class="sub" style="margin-bottom:12px;">PC 터미널에 표시된 6자리 PIN 또는 페어링 토큰을 입력하세요.</p>
+    <input id="pinInput" placeholder="6자리 PIN 또는 토큰" style="margin-bottom:10px;" />
+    <button style="width:100%;" onclick="submitPair()">연결하기</button>
+    <div id="pairErr" class="sub" style="color:var(--err);margin-top:8px;"></div>
+  </div>
+</div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>
