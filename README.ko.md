@@ -71,6 +71,71 @@ npx sujin777/eldo patch                          # Windows ext 모드 브리지/
 
 > **Windows 참고**: AI 에이전트 내부의 격리 터미널에서 `start`를 실행해 창이 화면에 나타나지 않을 때는, 사용자 PowerShell에서 직접 `npx sujin777/eldo start`를 실행하거나 자동 생성된 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭하면 ELDO 브라우저 창이 즉시 표시됩니다.
 
+<br />
+
+## 아이도 따라 할 수 있는 ELDO 브라우저 사용법
+
+### ELDO 브라우저가 뭐예요?
+크롬(Chrome)처럼 인터넷을 보는 브라우저인데, **나를 도와주는 AI 친구 전용 방(황금색 테두리 창)**이 하나 더 있는 특별한 브라우저예요.
+
+- **내 탭은 안전해요**: AI 친구는 황금색 테두리가 쳐진 자기 창에서만 일하고, 내가 보고 있는 탭은 건드리지 않아요.
+- **비밀번호·결제는 나만 할 수 있어요**: 로그인 비밀번호, 문자 인증번호, 결제 버튼은 AI가 절대 누르지 않고 나에게 물어봐요.
+- **내 컴퓨터 안에서만 기억해요**: 로그인 정보는 다른 회사 서버로 보내지 않고 내 컴퓨터에만 보관돼요.
+
+### 딱 4단계로 따라 해 보세요!
+
+#### 1단계 · 설치하기 (딱 한 줄!)
+컴퓨터에서 **터미널**을 열어요. (Windows에서는 시작 메뉴에서 `PowerShell` 검색해서 열기!)  
+아래 글자를 그대로 복사해서 붙여넣고 **엔터(Enter)**를 누르세요.
+
+```bash
+npx sujin777/eldo
+```
+
+잠깐 기다리면 ELDO 브라우저와 AI 연결 도구가 알아서 설치돼요. (따로 `.exe` 설치 파일을 찾아 누르지 않아도 돼요!)
+
+#### 2단계 · ELDO 브라우저 켜기
+터미널에 아래처럼 입력하고 엔터를 누르세요.
+
+```bash
+npx sujin777/eldo start
+```
+
+> 💡 Windows에서는 탐색기에서 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd` 파일을 더블클릭해서 바로 켤 수도 있어요!
+
+#### 3단계 · 내가 딱 한 번만 로그인하기
+열린 ELDO 브라우저 창에서 **유튜브, 구글, 네이버, 인스타그램** 등 AI가 도와줬으면 하는 사이트에 **평소처럼 직접 로그인**해 두세요.  
+한 번만 로그인해 두면 다음부터는 AI 친구가 같은 브라우저에서 바로 일할 수 있어요!
+
+#### 4단계 · 이제 AI에게 말로 부탁하기!
+ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cursor 등)에게 평소 말하듯 시켜 보세요.
+
+- *"ELDO 브라우저로 이 유튜브 영상에 '안녕하세요!'라고 댓글 달아 줘"*
+- *"ELDO 브라우저로 오늘 할 일 정리해서 초안 써 줘"*
+- *"이 사이트 내용을 요약해서 정리해 줘"*
+
+그러면 화면에 **황금색 테두리 창("AI 작업 중")**이 뜨고 AI가 클릭·글쓰기를 척척 해 줘요. 일이 끝나면 AI가 자기가 열었던 탭만 깔끔하게 닫고 끝나요!
+
+### 자주 쓰는 명령어 한눈에 보기
+
+| 이럴 때 쓰세요 | 입력할 명령어 |
+| :--- | :--- |
+| 처음 설치할 때 (브라우저 + AI 연결 한 번에) | `npx sujin777/eldo` |
+| ELDO 브라우저 켜기 | `npx sujin777/eldo start` |
+| 원하는 주소로 ELDO 브라우저 바로 열기 | `npx sujin777/eldo start "https://www.youtube.com"` |
+| ELDO 브라우저 끄기 | `npx sujin777/eldo stop` |
+| 잘 설치됐는지 건강 검진하기 | `npx sujin777/eldo doctor` |
+| AI 직원들 목록 구경하기 | `npx sujin777/eldo list` |
+
+### 혹시 잘 안 될 때? (자주 묻는 질문)
+
+- **Q. 실행했는데 브라우저 창이 안 보여요!**  
+  AI 채팅창 안의 터미널에서 켰을 때 창이 숨겨질 수 있어요. 직접 **PowerShell**을 열어 `npx sujin777/eldo start`를 입력하거나 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭해 보세요.
+- **Q. AI가 중간에 멈추고 로그인해 달라고 해요!**  
+  안전하게 지키려고 멈춘 거예요. 열린 ELDO 창에서 직접 로그인한 뒤 AI에게 **"로그인 완료!"**라고 말하면 이어서 일해요.
+- **Q. 제대로 연결됐는지 어떻게 알아요?**  
+  `npx sujin777/eldo doctor`를 입력했을 때 `Browser Engine`, `ELDO Browser (bridge=true)`에 초록 체크(`✓`)가 뜨면 완벽하게 준비된 거예요!
+
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14명의 오픈소스 AI 직원" width="100%" />
 </p>

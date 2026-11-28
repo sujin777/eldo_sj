@@ -71,6 +71,69 @@ npx sujin777/eldo patch                          # Re-check or apply Windows ext
 
 > **Windows Tip**: If you run `start` from a non-interactive/sandboxed agent shell and no desktop window appears, launch ELDO directly from your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
 
+<br />
+
+## How to Use ELDO (Simple 4-Step Guide Anyone Can Follow)
+
+### What is ELDO?
+ELDO is a web browser just like Chrome, except it has a **special gold-framed room for your AI helper**.
+
+- **Your tabs stay safe**: Your AI helper works only inside its own gold-framed window and never touches the tabs you are reading.
+- **Only you control passwords & payments**: The AI never types your password, 2FA code, or credit card — it pauses and asks you first.
+- **Everything stays on your computer**: Your logins stay locally on your own PC and are never sent to external servers.
+
+### Follow These 4 Easy Steps!
+
+#### Step 1 · Install with One Line
+Open your **Terminal** (on Windows, search for `PowerShell` in the Start Menu), paste the line below, and press **Enter**:
+
+```bash
+npx sujin777/eldo
+```
+
+That's it! It automatically installs the ELDO browser engine, applies the Windows fixes, and connects your AI coding agents — no manual `.exe` download needed.
+
+#### Step 2 · Open the ELDO Browser
+Type this and press **Enter**:
+
+```bash
+npx sujin777/eldo start
+```
+
+> 💡 On Windows, you can also double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd` anytime to open ELDO right away!
+
+#### Step 3 · Sign In Once Yourself
+Inside the ELDO browser window, sign in normally to the sites you want your AI to help with (YouTube, Google, Instagram, X, etc.). Once signed in, you don't need to share passwords with the AI.
+
+#### Step 4 · Ask Your AI in Plain Language!
+Keep ELDO open and simply ask your AI (Antigravity, Claude Code, Codex, Cursor, etc.) what you want:
+
+- *"Use ELDO browser to leave a comment 'Hello!' on this YouTube video"*
+- *"Open this site in ELDO and summarize what is on the page"*
+- *"Draft a blog post for me in ELDO"*
+
+A gold-framed **"AI Working"** window appears while the AI clicks and types for you, and closes only the tabs it opened when done!
+
+### Everyday Commands Cheat Sheet
+
+| What you want to do | Command |
+| :--- | :--- |
+| First-time all-in-one setup | `npx sujin777/eldo` |
+| Open ELDO browser | `npx sujin777/eldo start` |
+| Open ELDO directly to a website | `npx sujin777/eldo start "https://www.youtube.com"` |
+| Close ELDO browser | `npx sujin777/eldo stop` |
+| Check if everything is healthy | `npx sujin777/eldo doctor` |
+| Browse all 14 AI Employees | `npx sujin777/eldo list` |
+
+### Quick Help (FAQ)
+
+- **Q. I ran `start` but don't see a window!**  
+  When started inside a hidden AI agent shell, Windows may hide the window. Run `npx sujin777/eldo start` in your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
+- **Q. The AI paused and asked me to log in!**  
+  That's by design for your safety. Sign in yourself inside the ELDO window, then tell your AI **"Done logging in!"** and it will continue.
+- **Q. How do I know everything is connected properly?**  
+  Run `npx sujin777/eldo doctor` — if you see green checkmarks (`✓`) for `Browser Engine` and `ELDO Browser (bridge=true)`, you're all set!
+
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14 Autonomous AI Agents" width="100%" />
 </p>
