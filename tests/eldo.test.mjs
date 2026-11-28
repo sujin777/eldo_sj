@@ -659,8 +659,9 @@ test("Clean reinstall removes old engine & extension caches while preserving 100
   const browserHome = join(tmpRoot, "browser");
   const assistantHome = join(tmpRoot, "assistant");
   try {
-    // Disposable runtime artifacts
+    // Disposable runtime artifacts (including leftover .old.* folder)
     mkdirSync(join(browserHome, "engine", "eldo-engine-old"), { recursive: true });
+    mkdirSync(join(browserHome, "engine.old.12345"), { recursive: true });
     mkdirSync(join(browserHome, "bridge-ext"), { recursive: true });
     mkdirSync(join(browserHome, "theme-ext"), { recursive: true });
     writeFileSync(join(browserHome, "Launch-ELDO.cmd"), "old launcher");
@@ -680,8 +681,10 @@ test("Clean reinstall removes old engine & extension caches while preserving 100
     assert.ok(res.removed.includes("bridge-ext"));
     assert.ok(res.removed.includes("theme-ext"));
     assert.ok(res.removed.includes("Launch-ELDO.cmd"));
+    assert.deepEqual(res.locked, []);
 
     assert.equal(existsSync(join(browserHome, "engine")), false);
+    assert.equal(existsSync(join(browserHome, "engine.old.12345")), false);
     assert.equal(existsSync(join(browserHome, "bridge-ext")), false);
 
     // Every personal data path survives untouched

@@ -41,6 +41,7 @@ export interface CleanRuntimeReport {
   home: string;
   removed: string[];
   preserved: string[];
+  locked?: Array<{ name: string; path: string; error: string; message: string }>;
 }
 
 export const ENGINE_PREFIX: string;
@@ -55,6 +56,7 @@ export function findInstalledEngine(opts?: { home?: string; platform?: string; a
 export function findCabRuntime(opts?: { connectAiHome?: string }): CabRuntimeInfo | null;
 export function patchConnectAiBrowser(opts?: { connectAiHome?: string }): PatchReport;
 export function ensureBrowserProfile(opts?: { home?: string }): { home: string; profileDir: string; configFile: string };
+export function stopEngineProcesses(opts?: { home?: string }): { stopped: number };
 export function cleanBrowserRuntime(opts?: { home?: string; includeEngine?: boolean }): CleanRuntimeReport;
 export function writeBrowserLauncher(opts: {
   home?: string;

@@ -335,6 +335,54 @@ export const CLEANABLE_RUNTIME_ENTRIES = [
 ];
 
 /**
+ * Terminate any lingering processes running strictly from `<home>/engine`
+ * (never touches user's Chrome, Edge, or Ego Lite) so Windows releases file locks before clean reinstall.
+ */
+export function stopEngineProcesses({ home } = {}) {
+  const dir = resolveEldoHome(home);
+  const engineRoot = join(dir, "engine");
+  if (!existsSync(engineRoot)) return { stopped: 0 };
+
+  if (process.platform === "win32") {
+    const escaped = engineRoot.replace(/'/g, "''");
+    const ps = [
+      `$root = '${escaped}';`,
+      `$procs = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase) };`,
+      `if ($procs) { $procs | Stop-Process -Force -ErrorAction SilentlyContinue; Write-Output ($procs | Measure-Object).Count } else { Write-Output 0 }`,
+    ].join(" ");
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 10000 });
+    const count = Number((r.stdout || "").trim()) || 0;
+    return { stopped: count };
+  }
+
+  // On macOS/Linux, pkill by exact engine root prefix
+  const r = spawnSync("pkill", ["-f", engineRoot], { encoding: "utf8", timeout: 5000 });
+  return { stopped: r.status === 0 ? 1 : 0 };
+}
+
+function safeRemovePath(fullPath, { maxRetries = 6, retryDelay = 250 } = {}) {
+  try {
+    rmSync(fullPath, { recursive: true, force: true, maxRetries, retryDelay });
+    return { ok: true, method: "rm" };
+  } catch (err) {
+    if (err?.code !== "EPERM" && err?.code !== "EBUSY" && err?.code !== "ENOTEMPTY") {
+      throw err;
+    }
+    // Windows fallback: rename locked directory aside so fresh install can proceed cleanly
+    const aside = `${fullPath}.old.${Date.now()}`;
+    try {
+      renameSync(fullPath, aside);
+      try {
+        rmSync(aside, { recursive: true, force: true, maxRetries: 2, retryDelay: 150 });
+      } catch {}
+      return { ok: true, method: "renamed-aside", aside };
+    } catch (renameErr) {
+      return { ok: false, error: err.code || "EPERM", message: renameErr?.message || err.message };
+    }
+  }
+}
+
+/**
  * Remove disposable browser runtime/cache files (and optionally `engine/`) before reinstalling,
  * while strictly preserving all personal data (profiles, cookies, bookmarks, logins, routines, settings).
  */
@@ -342,9 +390,10 @@ export function cleanBrowserRuntime({ home, includeEngine = true } = {}) {
   const dir = resolveEldoHome(home);
   const removed = [];
   const preserved = [];
+  const locked = [];
 
   if (!existsSync(dir)) {
-    return { home: dir, removed, preserved };
+    return { home: dir, removed, preserved, locked };
   }
 
   for (const name of PRESERVED_PERSONAL_ENTRIES) {
@@ -352,16 +401,26 @@ export function cleanBrowserRuntime({ home, includeEngine = true } = {}) {
     if (existsSync(full)) preserved.push(name);
   }
 
+  // Opportunistically purge any leftover `.old.*` folders from prior locked reinstalls
+  try {
+    for (const entry of readdirSync(dir)) {
+      if (/^(engine|bridge-ext|theme-ext|search-ext)\.old\.\d+$/.test(entry)) {
+        safeRemovePath(join(dir, entry), { maxRetries: 2, retryDelay: 100 });
+      }
+    }
+  } catch {}
+
   const targets = includeEngine ? ["engine", ...CLEANABLE_RUNTIME_ENTRIES] : [...CLEANABLE_RUNTIME_ENTRIES];
   for (const name of targets) {
     const full = join(dir, name);
     if (existsSync(full)) {
-      rmSync(full, { recursive: true, force: true });
-      removed.push(name);
+      const res = safeRemovePath(full);
+      if (res.ok) removed.push(name);
+      else locked.push({ name, path: full, error: res.error, message: res.message });
     }
   }
 
-  return { home: dir, removed, preserved };
+  return { home: dir, removed, preserved, locked };
 }
 
 /**
@@ -393,7 +452,32 @@ export async function ensureBrowserEngine({
 
   if (shouldReinstall && existing) {
     await stopBrowser({ home: dir, connectAiHome }).catch(() => {});
+    const killed = stopEngineProcesses({ home: dir });
+    if (killed.stopped > 0) {
+      await new Promise((res) => setTimeout(res, 1200));
+    }
     cleaned = cleanBrowserRuntime({ home: dir, includeEngine: true });
+    // If engine directory remained locked even after stopping processes, retry once more after brief settle
+    if (cleaned.locked.some((l) => l.name === "engine")) {
+      stopEngineProcesses({ home: dir });
+      await new Promise((res) => setTimeout(res, 1500));
+      cleaned = cleanBrowserRuntime({ home: dir, includeEngine: true });
+    }
+    if (cleaned.locked.some((l) => l.name === "engine")) {
+      const stillThere = findInstalledEngine({ home: dir });
+      if (stillThere) {
+        // Keep existing engine cleanly instead of crashing with EPERM
+        return {
+          installed: true,
+          downloaded: false,
+          cleanReinstalled: false,
+          warning: "ELDO browser engine files were still locked by an active OS process; kept existing engine safely.",
+          cleaned,
+          enginePath: stillThere,
+          home: dir,
+        };
+      }
+    }
   } else {
     cleaned = cleanBrowserRuntime({ home: dir, includeEngine: false });
   }
@@ -469,7 +553,9 @@ export async function ensureBrowserEngine({
       rmSync(mountPoint, { recursive: true, force: true });
     }
 
-    rmSync(destDir, { recursive: true, force: true });
+    if (existsSync(destDir)) {
+      safeRemovePath(destDir);
+    }
     renameSync(stageDir, destDir);
     const enginePath = findInstalledEngine({ home: dir });
     if (!enginePath) throw new Error(`Engine extracted to ${destDir}, but executable was not found`);
