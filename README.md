@@ -8,16 +8,16 @@
 <br />
 
 <p>
-  <a href="https://eldobrowser.com"><img src="https://img.shields.io/badge/DOWNLOAD-ELDO-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Download ELDO" /></a>
-  <a href="https://eldobrowser.com/downloads/ELDO-macOS-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple_Notarized-141210?style=for-the-badge&logo=apple&logoColor=F4CE86" alt="macOS Apple Notarized" /></a>
-  <a href="https://eldobrowser.com/downloads/ELDO-Windows-x64-Setup.exe"><img src="https://img.shields.io/badge/Windows-64--bit-141210?style=for-the-badge&logo=windows&logoColor=F4CE86" alt="Windows 64-bit" /></a>
+  <a href="#installation--quick-start"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Install via npx sujin777/eldo" /></a>
+  <img src="https://img.shields.io/badge/Node.js-20%2B-141210?style=for-the-badge&logo=node.js&logoColor=F4CE86" alt="Node.js 20+" />
+  <img src="https://img.shields.io/badge/Zero_npm_deps-MIT-141210?style=for-the-badge&labelColor=0B0A09&color=141210" alt="Zero npm deps MIT" />
 </p>
 
 <p>
   <strong>English</strong> &nbsp;·&nbsp;
   <a href="README.ko.md">한국어</a> &nbsp;·&nbsp;
-  <a href="https://eldobrowser.com">eldobrowser.com</a> &nbsp;·&nbsp;
-  <a href="https://www.youtube.com/@CONNECT-AI-LAB">CONNECT AI LAB</a>
+  <a href="https://github.com/sujin777/eldo">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://eldobrowser.com">eldobrowser.com</a>
 </p>
 
 <br />
@@ -33,14 +33,43 @@
 
 <br />
 
-```bash
-# All-in-one: installs ELDO Chromium engine (if missing), fixes Windows bridge, syncs agent skills
-npx sujin777/eldo
+## Installation & Quick Start
 
-# Explicit browser setup, launch & Windows bridge patch
-npx sujin777/eldo setup
-npx sujin777/eldo start
+> **Requires Node.js 20+** — No manual `.exe` or `.dmg` installer needed. One command installs the ELDO Chromium engine, applies the Windows `ext`-mode bridge & visible-window patches, syncs AI agent skills, and creates a desktop launcher.
+
+### 1. One-Line All-in-One Install
+
+```bash
+npx sujin777/eldo
 ```
+
+When run for the first time without an ELDO engine installed, `npx sujin777/eldo` automatically runs `setup`:
+1. Downloads & extracts the codec-complete **ELDO Chromium engine** (Windows x64/arm64, macOS arm64/x64) into `~/.connect-ai/browser/engine`
+2. Creates an isolated profile (`~/.connect-ai/browser/profile`) and default config
+3. Applies the **Windows `ext`-mode UTF-16LE bridge patch** (fixes `CAB_NO_BRIDGE`) and **visible window spawn patch**
+4. Syncs the `eldo-browser` skill to all detected AI agents (Claude Code, Antigravity, Codex, Cursor, `.agents`)
+5. Generates a one-click desktop launcher (`~/.connect-ai/browser/Launch-ELDO.cmd` on Windows / `launch-eldo.sh` on macOS & Linux) and starts ELDO
+
+### 2. Optional: Global CLI Install (`eldo` command)
+
+```bash
+npm install -g github:sujin777/eldo
+eldo setup
+```
+
+### 3. Browser Control & Diagnostics
+
+```bash
+npx sujin777/eldo setup                          # Install/verify engine, apply patches, sync skills & launch
+npx sujin777/eldo start                          # Launch ELDO browser (ext mode with Windows bridge fix)
+npx sujin777/eldo start "https://youtube.com"    # Launch ELDO browser and open a URL
+npx sujin777/eldo stop                           # Stop running ELDO browser daemon
+npx sujin777/eldo doctor                         # Check engine, bridge patch, agents & live browser status
+npx sujin777/eldo probe --json                   # Machine-readable live HTTP /api/health probe
+npx sujin777/eldo patch                          # Re-check or apply Windows ext-mode bridge/window patches
+```
+
+> **Windows Tip**: If you run `start` from a non-interactive/sandboxed agent shell and no desktop window appears, launch ELDO directly from your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
 
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14 Autonomous AI Agents" width="100%" />
