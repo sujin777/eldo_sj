@@ -16,6 +16,7 @@ import {
 import {
   unpackedExtensionId,
   findInstalledEngine,
+  installGoogleFixExtension,
   patchConnectAiBrowser,
   writeBrowserLauncher,
   cleanBrowserRuntime,
@@ -23,6 +24,7 @@ import {
 import {
   listServices,
   getService,
+  saveGoogleAccount,
   checkAuthStatus,
   listProfiles,
   createProfile,
@@ -786,6 +788,47 @@ test("Smartphone Mobile PWA server enforces PIN pairing and serves chat, memory,
     assert.ok(toolsJson.tools.length >= 10);
   } finally {
     await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Google Services Fix extension redirects 9oo91e.qjz9zk -> google.com and auth reports signed-in Google email", () => {
+  const tmpRoot = makeTempDir("eldo-google-fix-");
+  const browserHome = join(tmpRoot, "browser");
+  const connectAiHome = join(tmpRoot, "cai");
+  try {
+    const ext = installGoogleFixExtension({ home: browserHome });
+    assert.equal(ext.installed, true);
+    assert.ok(existsSync(join(ext.path, "manifest.json")));
+    const rules = JSON.parse(readFileSync(join(ext.path, "rules.json"), "utf8"));
+    assert.equal(rules.length, 2);
+    assert.match(rules[0].condition.regexFilter, /9oo91e/);
+    assert.match(rules[0].action.redirect.regexSubstitution, /google\.com/);
+
+    // Verify daemon.mjs patcher adds google-fix-ext loading
+    const libDir = join(connectAiHome, "connect-ai-browser", "0.5.3", "lib");
+    mkdirSync(libDir, { recursive: true });
+    const daemonFile = join(libDir, "daemon.mjs");
+    writeFileSync(
+      daemonFile,
+      [
+        '  if (mode === "ext") exts.push(extDir);',
+        'chrome = spawn(exe, chromeArgs(config, { mode, extDir, themeExtDir, searchExtDir, startUrl }), { stdio: "ignore" });',
+      ].join("\n"),
+      "utf8",
+    );
+    const patched = patchConnectAiBrowser({ connectAiHome });
+    assert.equal(patched.patchedFiles.length, 1);
+    assert.ok(patched.patchedFiles[0].fixes.includes("google-services-domain-and-email-ext"));
+    assert.match(readFileSync(daemonFile, "utf8"), /google-fix-ext/);
+
+    // Verify saved Google email is exposed in checkAuthStatus
+    saveGoogleAccount({ email: "user@gmail.com", name: "Tester" }, { home: browserHome });
+    const status = checkAuthStatus({ home: browserHome, serviceIds: ["google", "youtube"] });
+    assert.equal(status.googleAccount.email, "user@gmail.com");
+    assert.equal(status.services[0].status, "logged_in");
+    assert.equal(status.services[0].email, "user@gmail.com");
+  } finally {
     rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

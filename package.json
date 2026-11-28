@@ -62,6 +62,7 @@
     "./services": "./registry/services.json"
   },
   "files": [
+    "assets/",
     "bin/",
     "sdk/",
     "registry/",

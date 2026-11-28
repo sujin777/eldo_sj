@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "regexSubstitution": "https://\\1.google.com\\2"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https://([^/]+)\\.9oo91e\\.qjz9zk(/.*)?$",
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "regexSubstitution": "https://google.com\\1"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https://9oo91e\\.qjz9zk(/.*)?$",
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  }
+]

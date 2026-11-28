@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>ELDO · 내 Google 서비스 설정</title>
+<style>
+  body {
+    width: 320px; margin: 0; padding: 14px; background: #0b0a09; color: #f8f5ee;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .title { font-weight: 800; font-size: 14px; color: #f4ce86; letter-spacing: .03em; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1f1b17; color: #a69e92; border: 1px solid #2e271e; }
+  .badge.on { color: #34d399; border-color: rgba(52,211,153,.4); }
+  .acct {
+    background: #161412; border: 1px solid #2e271e; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .acct-label { font-size: 11px; color: #a69e92; margin-bottom: 4px; }
+  .acct-email { font-size: 15px; font-weight: 700; color: #f4ce86; word-break: break-all; }
+  .acct-sub { font-size: 11px; color: #a69e92; margin-top: 4px; }
+  .list { background: #161412; border: 1px solid #2e271e; border-radius: 12px; overflow: hidden; }
+  .svc {
+    display: flex; align-items: center; justify-content: space-between; padding: 11px 12px;
+    border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; text-decoration: none; color: #f8f5ee; font-size: 13px;
+  }
+  .svc:last-child { border-bottom: 0; }
+  .svc:hover { background: #1f1b17; }
+  .svc-sub { font-size: 11px; color: #a69e92; margin-top: 2px; }
+  .arrow { color: #d6892a; font-weight: 700; }
+  .btn {
+    width: 100%; margin-top: 10px; padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; font-weight: 700; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="title">◆ 관련 Google 서비스</div>
+    <span class="badge" id="statusBadge">확인 중</span>
+  </div>
+
+  <div class="acct">
+    <div class="acct-label">로그인된 Google 계정</div>
+    <div class="acct-email" id="acctEmail">미로그인</div>
+    <div class="acct-sub" id="acctSub">Google 계정으로 로그인하면 이메일이 자동으로 표시됩니다.</div>
+  </div>
+
+  <div class="list">
+    <a class="svc" data-url="https://passwords.google.com/" href="#">
+      <div><div>🔑 비밀번호 관리자</div><div class="svc-sub">passwords.google.com</div></div>
+      <span class="arrow">↗</span>
+    </a>
+    <a class="svc" data-url="https://wallet.google.com/" href="#">
+      <div><div>💳 Google 월렛</div><div class="svc-sub">wallet.google.com</div></div>
+      <span class="arrow">↗</span>
+    </a>
+    <a class="svc" data-url="https://myaccount.google.com/" href="#">
+      <div><div>G Google 계정</div><div class="svc-sub" id="accountLinkSub">myaccount.google.com</div></div>
+      <span class="arrow">↗</span>
+    </a>
+    <a class="svc" data-url="https://www.youtube.com/" href="#">
+      <div><div>▶ YouTube</div><div class="svc-sub">youtube.com</div></div>
+      <span class="arrow">↗</span>
+    </a>
+  </div>
+
+  <button class="btn" id="loginBtn">Google 로그인 / 계정 확인</button>
+  <script src="popup.js"></script>
+</body>
+</html>

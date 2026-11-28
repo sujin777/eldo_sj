@@ -24,7 +24,11 @@ import {
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { resolveEldoHome, discoverEldo, probeEldo } from "./eldo-client.mjs";
+
+const SDK_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const GOOGLE_FIX_SRC = join(SDK_ROOT, "assets", "google-fix-ext");
 
 export const ENGINE_PREFIX = "eldo-engine-";
 
@@ -169,10 +173,28 @@ const BUGGY_SPAWN_STR =
 const FIXED_SPAWN_STR =
   'chrome = spawn(exe, chromeArgs(config, { mode, extDir, themeExtDir, searchExtDir, startUrl }), { stdio: "ignore", windowsHide: Boolean(headless) });';
 
+const BUGGY_EXTS_LINE = '  if (mode === "ext") exts.push(extDir);';
+const FIXED_EXTS_LINE =
+  '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX';
+
+/** Install/refresh the ELDO Google Services Fix MV3 extension (9oo91e.qjz9zk -> google.com + Google email display). */
+export function installGoogleFixExtension({ home } = {}) {
+  const dir = resolveEldoHome(home);
+  const dest = join(dir, "google-fix-ext");
+  if (!existsSync(GOOGLE_FIX_SRC)) return { installed: false, path: null };
+  mkdirSync(dir, { recursive: true });
+  try {
+    rmSync(dest, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
+  } catch {}
+  cpSync(GOOGLE_FIX_SRC, dest, { recursive: true });
+  return { installed: true, path: dest };
+}
+
 /**
  * Patch installed connect-ai-browser runtime(s) to fix:
  * - #3: Windows `ext` mode unpacked extension ID (UTF-16LE) so Bridge WebSocket upgrades succeed (`bridge: true`)
  * - #4: Explicit `windowsHide: Boolean(headless)` when spawning Chromium on Windows
+ * - #5: Auto-load `google-fix-ext` so `9oo91e.qjz9zk` links redirect to `google.com` & Google email shows in toolbar
  */
 export function patchConnectAiBrowser({ connectAiHome } = {}) {
   const base = join(resolveConnectAiHome(connectAiHome), "connect-ai-browser");
@@ -204,6 +226,11 @@ export function patchConnectAiBrowser({ connectAiHome } = {}) {
       src = src.replace(BUGGY_SPAWN_STR, FIXED_SPAWN_STR);
       changed = true;
       fixes.push("win32-visible-window-spawn");
+    }
+    if (!src.includes("ELDO-GOOGLE-FIX") && src.includes(BUGGY_EXTS_LINE)) {
+      src = src.replace(BUGGY_EXTS_LINE, FIXED_EXTS_LINE);
+      changed = true;
+      fixes.push("google-services-domain-and-email-ext");
     }
 
     if (changed) {
@@ -263,15 +290,17 @@ export function writeBrowserLauncher({ home, enginePath, cabBin, platform = proc
       'set "URL=%~1"',
       'if "%URL%"=="" set "URL=https://eldobrowser.com"',
     ];
+    const googleExt = join(dir, "google-fix-ext");
+    const extArg = existsSync(googleExt) ? ` --load-extension="${googleExt}"` : "";
     if (cabBin && existsSync(cabBin)) {
       lines.push(`node "${cabBin}" start --mode ext`);
       lines.push(`if errorlevel 1 (`);
-      lines.push(`  start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window "%URL%"`);
+      lines.push(`  start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window${extArg} "%URL%"`);
       lines.push(`) else (`);
       lines.push(`  if not "%~1"=="" node "${cabBin}" open "%~1"`);
       lines.push(`)`);
     } else {
-      lines.push(`start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window "%URL%"`);
+      lines.push(`start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window${extArg} "%URL%"`);
     }
     writeFileSync(launcherPath, lines.join("\r\n") + "\r\n", "utf8");
     return launcherPath;
@@ -329,6 +358,7 @@ export const CLEANABLE_RUNTIME_ENTRIES = [
   "bridge-ext",
   "theme-ext",
   "search-ext",
+  "google-fix-ext",
   ".bridge-sw-ver",
   "Launch-ELDO.cmd",
   "launch-eldo.sh",
@@ -612,6 +642,7 @@ export async function startBrowser({
     throw new Error("ELDO browser engine is not installed. Run: eldo setup");
   }
 
+  const googleFix = installGoogleFixExtension({ home: dir });
   const patch = patchConnectAiBrowser({ connectAiHome });
   const runtime = findCabRuntime({ connectAiHome });
   const launcherPath = writeBrowserLauncher({ home: dir, enginePath, cabBin: runtime?.cabBin });

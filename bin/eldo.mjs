@@ -27,6 +27,7 @@ import {
   currentEngineTarget,
   findInstalledEngine,
   findCabRuntime,
+  installGoogleFixExtension,
   patchConnectAiBrowser,
   ensureBrowserEngine,
   writeBrowserLauncher,
@@ -36,6 +37,7 @@ import {
 import {
   listServices,
   checkAuthStatus,
+  detectLiveGoogleAccount,
   loginService,
   listProfiles,
   createProfile,
@@ -669,6 +671,7 @@ async function cmdDoctor() {
   const enginePath = findInstalledEngine();
   const target = currentEngineTarget();
   const runtime = findCabRuntime();
+  const googleFix = installGoogleFixExtension();
   const patch = patchConnectAiBrowser();
   const launcherPath = enginePath ? writeBrowserLauncher({ enginePath, cabBin: runtime?.cabBin }) : null;
   const installed = REG.employees.filter((e) => isSkillInstalled(e, dirs)).map((e) => e.id);
@@ -771,6 +774,11 @@ async function cmdSetup() {
     console.log(railLine(`${ok("✓")} Personal AI Assistant: ${white(assistantWs.dir)} ${dim("(SOUL.md · USER.md · MEMORY.md · plugins/)")}`, { accent: true }));
   }
 
+  const googleFix = installGoogleFixExtension();
+  if (!json && googleFix.installed) {
+    console.log(railLine(`${ok("✓")} Google Services Fix: ${white(googleFix.path)} ${dim("(9oo91e.qjz9zk -> google.com + email display)")}`, { accent: true }));
+  }
+
   const patch = patchConnectAiBrowser();
   if (!json && patch.runtimesFound > 0) {
     const pText = patch.patchedFiles.length
@@ -857,9 +865,10 @@ async function cmdStop() {
 }
 
 function cmdPatch() {
+  const googleFix = installGoogleFixExtension();
   const res = patchConnectAiBrowser();
   if (hasFlag("--json")) {
-    console.log(JSON.stringify(res, null, 2));
+    console.log(JSON.stringify({ ...res, googleFix }, null, 2));
     return;
   }
   header();
@@ -921,12 +930,16 @@ async function cmdLogin() {
   console.log("");
 }
 
-function cmdAuth() {
+async function cmdAuth() {
   const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const sub = pos[0] || "status";
   const filterIds = sub === "status" ? pos.slice(1) : pos;
+  const profile = flagVal("--profile") || undefined;
+  if (hasFlag("--live") || hasFlag("--refresh")) {
+    await detectLiveGoogleAccount({ profile });
+  }
   const report = checkAuthStatus({
-    profile: flagVal("--profile") || undefined,
+    profile,
     serviceIds: filterIds.length ? filterIds : null,
   });
 
@@ -937,17 +950,53 @@ function cmdAuth() {
 
   header();
   console.log(sectionHeader(`ELDO AUTH STATUS — profile: ${report.profile} (${report.loggedInCount}/${report.total})`, { accent: true }));
+  if (report.googleAccount?.email) {
+    console.log(railLine(`${ok("✓ Google 계정")}  ${bold(goldHi(report.googleAccount.email))}${report.googleAccount.name ? dim(` (${report.googleAccount.name})`) : ""}`, { accent: true }));
+    console.log(railLine("", { accent: true }));
+  }
   for (const s of report.services) {
     const badge = s.status === "logged_in"
       ? ok("✓ logged_in  ")
       : s.status === "unknown_locked"
         ? amber("◐ locked     ")
         : dim("· logged_out ");
-    const detail = s.status === "logged_in"
-      ? dim(`cookies: ${s.matchedCookies.join(", ")}`)
-      : dim(`${CLI_CMD} login ${s.id}`);
+    const detail = s.email
+      ? ok(s.email)
+      : s.status === "logged_in"
+        ? dim(`cookies: ${s.matchedCookies.join(", ")}`)
+        : dim(`${CLI_CMD} login ${s.id}`);
     console.log(railLine(`${badge} ${padRight(bold(goldHi(s.id)), 12)} ${padRight(white(s.nameKo), 24)} ${detail}`, { accent: true }));
   }
+  console.log("");
+}
+
+async function cmdGoogle() {
+  const profile = flagVal("--profile") || undefined;
+  const live = hasFlag("--refresh") || hasFlag("--live") || !checkAuthStatus({ profile }).googleAccount?.email;
+  let liveResult = null;
+  if (live) {
+    liveResult = await detectLiveGoogleAccount({ profile });
+  }
+  const status = checkAuthStatus({ profile, serviceIds: ["google", "youtube", "gemini"] });
+  const email = liveResult?.account?.email || status.googleAccount?.email || null;
+  const links = {
+    account: "https://myaccount.google.com/",
+    passwords: "https://passwords.google.com/",
+    wallet: "https://wallet.google.com/",
+    youtube: "https://www.youtube.com/",
+  };
+
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify({ ok: true, profile: status.profile, email, account: status.googleAccount, links }, null, 2));
+    return;
+  }
+
+  header();
+  console.log(sectionHeader("관련 GOOGLE 서비스 설정", { accent: true, tag: email ? okPill(" ● 로그인됨 ") : darkPill(" ○ 미로그인 ") }));
+  console.log(railLine(`${padRight(dim("Google 이메일"), 16)} ${email ? bold(ok(email)) : soft("미로그인 (eldo login google)")}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("비밀번호 관리자"), 16)} ${gold(links.passwords)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Google 월렛"), 16)} ${gold(links.wallet)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Google 계정"), 16)} ${gold(links.account)}`, { accent: true }));
   console.log("");
 }
 
@@ -1352,7 +1401,8 @@ switch (cmd) {
   case "stop": await cmdStop(); break;
   case "patch": cmdPatch(); break;
   case "login": await cmdLogin(); break;
-  case "auth": cmdAuth(); break;
+  case "auth": await cmdAuth(); break;
+  case "google": await cmdGoogle(); break;
   case "profile": case "profiles": cmdProfile(); break;
   case "import": cmdImport(); break;
   case "assistant": case "ai": await cmdAssistant(); break;

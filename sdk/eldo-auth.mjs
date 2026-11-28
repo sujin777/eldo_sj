@@ -19,8 +19,9 @@ import {
 } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { resolveEldoHome } from "./eldo-client.mjs";
+import { resolveEldoHome, probeEldo } from "./eldo-client.mjs";
 import {
   findInstalledEngine,
   findCabRuntime,
@@ -113,27 +114,123 @@ export function recordAuthState(serviceId, status, { home, profile = "default", 
   return db.profiles[profile][serviceId];
 }
 
-function readSignedInGoogleAccounts(profileDir) {
+function readSignedInGoogleAccounts(profileDir, cachedGoogleAccount = null) {
+  const emails = new Set();
   const prefs = readJsonSafe(join(profileDir, "Default", "Preferences"), null);
   const accounts = Array.isArray(prefs?.account_info) ? prefs.account_info : [];
-  return accounts
-    .map((a) => a?.email)
-    .filter((email) => typeof email === "string" && email.includes("@"));
+  for (const a of accounts) {
+    if (typeof a?.email === "string" && a.email.includes("@")) emails.add(a.email);
+  }
+  if (cachedGoogleAccount?.email && cachedGoogleAccount.email.includes("@")) {
+    emails.add(cachedGoogleAccount.email);
+  }
+  return [...emails];
+}
+
+export function getCachedGoogleAccount({ home, profile } = {}) {
+  const dir = resolveEldoHome(home);
+  const active = profile || getActiveProfileName({ home: dir });
+  const db = readJsonSafe(authCachePath(dir), { profiles: {} }) || { profiles: {} };
+  const acct = db.profiles?.[active]?.__googleAccount || null;
+  if (acct?.email) return acct;
+  const prefEmails = readSignedInGoogleAccounts(resolveProfileDir({ home: dir, profile: active }));
+  if (prefEmails.length) return { email: prefEmails[0], name: "", source: "preferences", updatedAt: null };
+  return null;
+}
+
+export function saveGoogleAccount(account, { home, profile } = {}) {
+  const dir = resolveEldoHome(home);
+  const active = profile || getActiveProfileName({ home: dir });
+  const file = authCachePath(dir);
+  const db = readJsonSafe(file, { profiles: {} }) || { profiles: {} };
+  db.profiles ||= {};
+  db.profiles[active] ||= {};
+  const record = {
+    email: String(account.email || "").trim(),
+    name: String(account.name || "").trim(),
+    source: account.source || "live",
+    updatedAt: new Date().toISOString(),
+  };
+  db.profiles[active].__googleAccount = record;
+  for (const id of ["google", "youtube", "gemini"]) {
+    db.profiles[active][id] = { status: "logged_in", email: record.email, updatedAt: record.updatedAt };
+  }
+  writeJsonPretty(file, db);
+  return record;
+}
+
+/**
+ * Live-detect the signed-in Google email from a running ELDO browser by reading the visible
+ * Google Account label on myaccount.google.com (no password/cookie decryption).
+ */
+export async function detectLiveGoogleAccount({ home, connectAiHome, profile } = {}) {
+  const dir = resolveEldoHome(home);
+  const active = profile || getActiveProfileName({ home: dir });
+  const probe = await probeEldo({ home: dir, timeout: 2500 });
+  const runtime = findCabRuntime({ connectAiHome });
+  if (!probe.reachable || !runtime) {
+    return { detected: false, reason: !probe.reachable ? "ELDO_NOT_RUNNING" : "NO_CAB_RUNTIME", account: getCachedGoogleAccount({ home: dir, profile: active }) };
+  }
+
+  const script = `
+const task = await taskSpace("eldo-google-account-check");
+const page = task.page("p1");
+await page.goto("https://myaccount.google.com/");
+await page.waitForTimeout(3000);
+const url = await page.url();
+const info = await page.evaluate(() => {
+  const re = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})/;
+  const sels = ['a[aria-label*="@"]', 'button[aria-label*="@"]', '[data-email*="@"]', 'header', 'main'];
+  for (const s of sels) {
+    for (const el of document.querySelectorAll(s)) {
+      const txt = el.getAttribute('data-email') || el.getAttribute('aria-label') || el.innerText || '';
+      const m = re.exec(txt);
+      if (m) {
+        const nm = /Google\\s*(?:계정|Account)\\s*[:：]\\s*([^\\n(]+)/i.exec(txt);
+        return { email: m[1], name: nm ? nm[1].trim() : '' };
+      }
+    }
+  }
+  return null;
+});
+await task.finish({ keep: [] });
+console.log("__ELDO_GOOGLE_ACCT__" + JSON.stringify({ url, info }));
+`;
+  const r = spawnSync(process.execPath, [runtime.cabBin, "nodejs"], {
+    input: script,
+    encoding: "utf8",
+    env: { ...process.env, CAB_AGENT: "eldo-auth", CAB_SHOW: "0", ELDO_HOME: dir, CAB_HOME: dir },
+    timeout: 30000,
+  });
+  const line = (r.stdout || "").split(/\r?\n/).find((l) => l.includes("__ELDO_GOOGLE_ACCT__"));
+  if (!line) {
+    return { detected: false, reason: "SCAN_FAILED", account: getCachedGoogleAccount({ home: dir, profile: active }) };
+  }
+  try {
+    const parsed = JSON.parse(line.slice(line.indexOf("__ELDO_GOOGLE_ACCT__") + "__ELDO_GOOGLE_ACCT__".length));
+    if (parsed?.info?.email) {
+      const saved = saveGoogleAccount({ ...parsed.info, source: "myaccount.google.com" }, { home: dir, profile: active });
+      return { detected: true, account: saved };
+    }
+    return { detected: false, reason: "NOT_SIGNED_IN", url: parsed.url, account: null };
+  } catch {
+    return { detected: false, reason: "PARSE_ERROR", account: getCachedGoogleAccount({ home: dir, profile: active }) };
+  }
 }
 
 /**
  * Inspect authentication presence for all (or selected) services in an ELDO profile.
  * Safe & zero-decryption: checks plaintext domain + cookie-name markers inside the local Cookies DB,
- * Chromium Preferences `account_info` (works even while ELDO is running and locks Cookies on Windows),
- * and cached HITL login timestamps.
+ * Chromium Preferences `account_info`, and cached Google account / HITL login timestamps.
  */
 export function checkAuthStatus({ home, profile, serviceIds = null } = {}) {
   const dir = resolveEldoHome(home);
   const active = profile || getActiveProfileName({ home: dir });
   const profileDir = resolveProfileDir({ home: dir, profile: active });
   const cookieDb = readCookieDbBuffer(profileDir);
-  const googleAccounts = readSignedInGoogleAccounts(profileDir);
   const cache = readJsonSafe(authCachePath(dir), { profiles: {} })?.profiles?.[active] || {};
+  const cachedGoogleAccount = cache.__googleAccount || null;
+  const googleAccounts = readSignedInGoogleAccounts(profileDir, cachedGoogleAccount);
 
   let services = listServices({ home: dir });
   if (Array.isArray(serviceIds) && serviceIds.length) {
@@ -145,7 +242,8 @@ export function checkAuthStatus({ home, profile, serviceIds = null } = {}) {
 
   const results = services.map((svc) => {
     const cached = cache[svc.id] || null;
-    const hasGooglePrefAccount = googleFamily.has(svc.id) && googleAccounts.length > 0;
+    const googleEmail = googleFamily.has(svc.id) && googleAccounts.length > 0 ? googleAccounts[0] : null;
+    const hasGooglePrefAccount = Boolean(googleEmail);
 
     if (!cookieDb.buf) {
       return {
@@ -155,10 +253,11 @@ export function checkAuthStatus({ home, profile, serviceIds = null } = {}) {
         status: hasGooglePrefAccount
           ? "logged_in"
           : (cached?.status || (cookieDb.locked ? "unknown_locked" : "logged_out")),
+        email: googleEmail || cached?.email || null,
         cookieFileLocked: Boolean(cookieDb.locked),
         matchedDomains: hasGooglePrefAccount ? ["google.com"] : [],
-        matchedCookies: hasGooglePrefAccount ? [`account:${googleAccounts[0]}`] : [],
-        lastLoginAt: cached?.updatedAt || null,
+        matchedCookies: hasGooglePrefAccount ? [`account:${googleEmail}`] : [],
+        lastLoginAt: cached?.updatedAt || cachedGoogleAccount?.updatedAt || null,
         loginUrl: svc.loginUrl,
       };
     }
@@ -172,10 +271,11 @@ export function checkAuthStatus({ home, profile, serviceIds = null } = {}) {
       name: svc.name,
       nameKo: svc.nameKo,
       status: hasSession ? "logged_in" : (cached?.status === "logged_in" ? "maybe_expired" : "logged_out"),
+      email: googleEmail || cached?.email || null,
       cookieFileLocked: false,
       matchedDomains: hasSession && !matchedDomains.length && hasGooglePrefAccount ? ["google.com"] : matchedDomains,
-      matchedCookies: hasSession && !matchedCookies.length && hasGooglePrefAccount ? [`account:${googleAccounts[0]}`] : matchedCookies,
-      lastLoginAt: cached?.updatedAt || null,
+      matchedCookies: hasSession && !matchedCookies.length && hasGooglePrefAccount ? [`account:${googleEmail}`] : matchedCookies,
+      lastLoginAt: cached?.updatedAt || cachedGoogleAccount?.updatedAt || null,
       loginUrl: svc.loginUrl,
     };
   });
@@ -185,6 +285,9 @@ export function checkAuthStatus({ home, profile, serviceIds = null } = {}) {
     profile: active,
     profileDir,
     cookieFile: cookieDb.file,
+    googleAccount: googleAccounts.length
+      ? { email: googleAccounts[0], name: cachedGoogleAccount?.name || "", updatedAt: cachedGoogleAccount?.updatedAt || null }
+      : null,
     loggedInCount: results.filter((r) => r.status === "logged_in").length,
     total: results.length,
     services: results,

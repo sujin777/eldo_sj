@@ -10,7 +10,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { probeEldo, createEldoClient } from "./eldo-client.mjs";
 import { startBrowser, stopBrowser } from "./eldo-browser.mjs";
-import { checkAuthStatus, loginService, listProfiles, useProfile } from "./eldo-auth.mjs";
+import { checkAuthStatus, loginService, listProfiles, useProfile, detectLiveGoogleAccount } from "./eldo-auth.mjs";
 import {
   ensureAssistantWorkspace,
   loadAssistantConfig,
@@ -203,6 +203,29 @@ function mobileHtml() {
         <input id="bmQuery" placeholder="북마크 검색어 (예: 유튜브, 노션)" style="flex:1;" oninput="loadBookmarks()" />
       </div>
       <div id="bmList"></div>
+    </div>
+
+    <div class="card">
+      <h3>관련 Google 서비스 설정</h3>
+      <div class="item" style="padding-top:2px;">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">로그인된 Google 계정</div>
+          <div id="googleEmailDisplay" style="font-size:15px;font-weight:700;color:var(--gold);">확인 중...</div>
+        </div>
+        <button class="sec sm" onclick="refreshGoogleEmail()">이메일 확인</button>
+      </div>
+      <div class="item">
+        <div><div>🔑 비밀번호 관리자</div><div class="sub">passwords.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://passwords.google.com/')">열기</button>
+      </div>
+      <div class="item">
+        <div><div>💳 Google 월렛</div><div class="sub">wallet.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://wallet.google.com/')">열기</button>
+      </div>
+      <div class="item">
+        <div><div>G Google 계정</div><div class="sub" id="googleAcctSub">myaccount.google.com</div></div>
+        <button class="sec sm" onclick="openBm('https://myaccount.google.com/')">열기</button>
+      </div>
     </div>
 
     <div class="card">
@@ -408,13 +431,28 @@ async function openBm(url) {
 
 async function loadAuthAndProfiles() {
   const [auth, prof] = await Promise.all([api('/api/auth'), api('/api/profiles')]);
+  const gEl = document.getElementById('googleEmailDisplay');
+  const gSub = document.getElementById('googleAcctSub');
+  if (auth.googleAccount?.email) {
+    gEl.textContent = '✅ ' + auth.googleAccount.email;
+    gSub.textContent = auth.googleAccount.email;
+  } else {
+    gEl.textContent = '미로그인 (로그인 후 이메일 확인을 눌러주세요)';
+    gSub.textContent = 'myaccount.google.com';
+  }
   document.getElementById('profileList').innerHTML = prof.profiles.map(p =>
     '<button class="' + (p.active ? '' : 'sec ') + 'sm" onclick="switchProf(\\'' + esc(p.name) + '\\')">' + esc(p.name) + ' (' + p.bookmarksCount + ')</button>'
   ).join('');
   document.getElementById('authList').innerHTML = auth.services.map(s =>
-    '<div class="item"><div>' + (s.status === 'logged_in' ? '✅ ' : '⚪ ') + esc(s.nameKo) + '<div class="sub">' + esc(s.status) + '</div></div>' +
+    '<div class="item"><div>' + (s.status === 'logged_in' ? '✅ ' : '⚪ ') + esc(s.nameKo) + '<div class="sub">' + esc(s.email || s.status) + '</div></div>' +
     '<button class="sec sm" onclick="loginSvc(\\'' + esc(s.id) + '\\')">로그인 열기</button></div>'
   ).join('');
+}
+
+async function refreshGoogleEmail() {
+  document.getElementById('googleEmailDisplay').textContent = 'ELDO에서 확인 중...';
+  await api('/api/google/refresh', { method: 'POST', body: '{}' });
+  await loadAuthAndProfiles();
 }
 
 async function switchProf(name) {
@@ -619,6 +657,11 @@ export async function startMobileServer({
 
       if (pathname === "/api/auth" && req.method === "GET") {
         sendJson(res, 200, checkAuthStatus({ home }));
+        return;
+      }
+
+      if (pathname === "/api/google/refresh" && req.method === "POST") {
+        sendJson(res, 200, await detectLiveGoogleAccount({ home, connectAiHome }));
         return;
       }
 
