@@ -8,7 +8,7 @@
 <br />
 
 <p>
-  <a href="#installation--quick-start"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Install via npx sujin777/eldo" /></a>
+  <a href="#installation--quick-start"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo_sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="Install via npx sujin777/eldo_sj" /></a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-141210?style=for-the-badge&logo=node.js&logoColor=F4CE86" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Zero_npm_deps-MIT-141210?style=for-the-badge&labelColor=0B0A09&color=141210" alt="Zero npm deps MIT" />
 </p>
@@ -16,7 +16,7 @@
 <p>
   <strong>English</strong> &nbsp;·&nbsp;
   <a href="README.ko.md">한국어</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sujin777/eldo">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://github.com/sujin777/eldo_sj">GitHub</a> &nbsp;·&nbsp;
   <a href="https://eldobrowser.com">eldobrowser.com</a>
 </p>
 
@@ -40,7 +40,7 @@
 ### 1. One-Line All-in-One Install (Clean Reinstall by Default · Personal Data Preserved)
 
 ```bash
-npx sujin777/eldo
+npx sujin777/eldo_sj
 ```
 
 By default, `setup` performs a **clean remove-and-reinstall** of disposable browser engine & extension caches while **preserving 100% of your personal data**:
@@ -56,20 +56,20 @@ By default, `setup` performs a **clean remove-and-reinstall** of disposable brow
 ### 2. Optional: Global CLI Install (`eldo` command)
 
 ```bash
-npm install -g github:sujin777/eldo
+npm install -g github:sujin777/eldo_sj
 eldo setup
 ```
 
 ### 3. Browser Control & Diagnostics
 
 ```bash
-npx sujin777/eldo setup                          # Install/verify engine, apply patches, sync skills & launch
-npx sujin777/eldo start                          # Launch ELDO browser (ext mode with Windows bridge fix)
-npx sujin777/eldo start "https://youtube.com"    # Launch ELDO browser and open a URL
-npx sujin777/eldo stop                           # Stop running ELDO browser daemon
-npx sujin777/eldo doctor                         # Check engine, bridge patch, agents & live browser status
-npx sujin777/eldo probe --json                   # Machine-readable live HTTP /api/health probe
-npx sujin777/eldo patch                          # Re-check or apply Windows ext-mode bridge/window patches
+npx sujin777/eldo_sj setup                          # Install/verify engine, apply patches, sync skills & launch
+npx sujin777/eldo_sj start                          # Launch ELDO browser (ext mode with Windows bridge fix)
+npx sujin777/eldo_sj start "https://youtube.com"    # Launch ELDO browser and open a URL
+npx sujin777/eldo_sj stop                           # Stop running ELDO browser daemon
+npx sujin777/eldo_sj doctor                         # Check engine, bridge patch, agents & live browser status
+npx sujin777/eldo_sj probe --json                   # Machine-readable live HTTP /api/health probe
+npx sujin777/eldo_sj patch                          # Re-check or apply Windows ext-mode bridge/window patches
 ```
 
 > **Windows Tip**: If you run `start` from a non-interactive/sandboxed agent shell and no desktop window appears, launch ELDO directly from your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
@@ -91,7 +91,7 @@ ELDO is a web browser just like Chrome, except it has a **special gold-framed ro
 Open your **Terminal** (on Windows, search for `PowerShell` in the Start Menu), paste the line below, and press **Enter**:
 
 ```bash
-npx sujin777/eldo
+npx sujin777/eldo_sj
 ```
 
 That's it! It automatically installs the ELDO browser engine, applies the Windows fixes, and connects your AI coding agents — no manual `.exe` download needed.
@@ -100,7 +100,7 @@ That's it! It automatically installs the ELDO browser engine, applies the Window
 Type this and press **Enter**:
 
 ```bash
-npx sujin777/eldo start
+npx sujin777/eldo_sj start
 ```
 
 > 💡 On Windows, you can also double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd` anytime to open ELDO right away!
@@ -121,26 +121,26 @@ A gold-framed **"AI Working"** window appears while the AI clicks and types for 
 
 | What you want to do | Command |
 | :--- | :--- |
-| First-time all-in-one setup | `npx sujin777/eldo` |
-| Open ELDO browser | `npx sujin777/eldo start` |
-| Open ELDO directly to a website | `npx sujin777/eldo start "https://www.youtube.com"` |
-| Open a service login page in ELDO | `npx sujin777/eldo login youtube` |
-| Check which services are logged in | `npx sujin777/eldo auth status` |
-| Import all Chrome bookmarks into ELDO | `npx sujin777/eldo import bookmarks --browser chrome --all-profiles` |
-| List local Chrome/Edge/Brave profiles | `npx sujin777/eldo import list` |
-| Manage separate multi-account profiles | `npx sujin777/eldo profile create work` · `profile use work` |
-| Close ELDO browser | `npx sujin777/eldo stop` |
-| Check if everything is healthy | `npx sujin777/eldo doctor` |
-| Browse all 14 AI Employees | `npx sujin777/eldo list` |
+| First-time all-in-one setup | `npx sujin777/eldo_sj` |
+| Open ELDO browser | `npx sujin777/eldo_sj start` |
+| Open ELDO directly to a website | `npx sujin777/eldo_sj start "https://www.youtube.com"` |
+| Open a service login page in ELDO | `npx sujin777/eldo_sj login youtube` |
+| Check which services are logged in | `npx sujin777/eldo_sj auth status` |
+| Import all Chrome bookmarks into ELDO | `npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles` |
+| List local Chrome/Edge/Brave profiles | `npx sujin777/eldo_sj import list` |
+| Manage separate multi-account profiles | `npx sujin777/eldo_sj profile create work` · `profile use work` |
+| Close ELDO browser | `npx sujin777/eldo_sj stop` |
+| Check if everything is healthy | `npx sujin777/eldo_sj doctor` |
+| Browse all 14 AI Employees | `npx sujin777/eldo_sj list` |
 
 ### Quick Help (FAQ)
 
 - **Q. I ran `start` but don't see a window!**  
-  When started inside a hidden AI agent shell, Windows may hide the window. Run `npx sujin777/eldo start` in your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
+  When started inside a hidden AI agent shell, Windows may hide the window. Run `npx sujin777/eldo_sj start` in your own PowerShell or double-click `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`.
 - **Q. The AI paused and asked me to log in!**  
   That's by design for your safety. Sign in yourself inside the ELDO window, then tell your AI **"Done logging in!"** and it will continue.
 - **Q. How do I know everything is connected properly?**  
-  Run `npx sujin777/eldo doctor` — if you see green checkmarks (`✓`) for `Browser Engine` and `ELDO Browser (bridge=true)`, you're all set!
+  Run `npx sujin777/eldo_sj doctor` — if you see green checkmarks (`✓`) for `Browser Engine` and `ELDO Browser (bridge=true)`, you're all set!
 
 <br />
 
@@ -155,30 +155,30 @@ Inspired by [`HKUDS/nanobot`](https://github.com/HKUDS/nanobot), ELDO includes a
 - **Provider-agnostic**: Works offline with built-in ELDO tools out of the box, or connects to **Ollama**, **OpenAI**, and **OpenRouter**
 
 ```bash
-npx sujin777/eldo assistant init
-npx sujin777/eldo assistant chat "브라우저 상태 확인해 줘"
-npx sujin777/eldo assistant memory add "Check YouTube comments every morning at 9am"
-npx sujin777/eldo assistant plugins
-npx sujin777/eldo assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
+npx sujin777/eldo_sj assistant init
+npx sujin777/eldo_sj assistant chat "브라우저 상태 확인해 줘"
+npx sujin777/eldo_sj assistant memory add "Check YouTube comments every morning at 9am"
+npx sujin777/eldo_sj assistant plugins
+npx sujin777/eldo_sj assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
 ```
 
 ### 2. Smartphone Remote Control & Mobile Viewport
 ```bash
 # Start PIN-protected Mobile PWA server (open the printed Phone LAN URL on your smartphone)
-npx sujin777/eldo mobile --port 8765
+npx sujin777/eldo_sj mobile --port 8765
 
 # Launch ELDO browser in smartphone viewport mode (412x915 mobile UA)
-npx sujin777/eldo start "https://m.youtube.com" --mobile
+npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
 ```
 
 ### 3. Service Login, Multi-Account Profiles & Chrome Bookmark Import
 ```bash
-npx sujin777/eldo auth status
-npx sujin777/eldo login youtube
-npx sujin777/eldo profile create work --desc "Work account"
-npx sujin777/eldo profile use work
-npx sujin777/eldo import list
-npx sujin777/eldo import bookmarks --browser chrome --all-profiles
+npx sujin777/eldo_sj auth status
+npx sujin777/eldo_sj login youtube
+npx sujin777/eldo_sj profile create work --desc "Work account"
+npx sujin777/eldo_sj profile use work
+npx sujin777/eldo_sj import list
+npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles
 ```
 
 <p align="center">
@@ -232,21 +232,21 @@ npx sujin777/eldo import bookmarks --browser chrome --all-profiles
 
 ```bash
 # Preview team install (dry-run by default)
-npx sujin777/eldo hire --team solo-founder --dry-run
+npx sujin777/eldo_sj hire --team solo-founder --dry-run
 
 # Hire into Claude Code, Antigravity, Codex, or Cursor
-npx sujin777/eldo hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
-npx sujin777/eldo hire --team browser-crew --yes   # All 7 Browser-Powered Agents
-npx sujin777/eldo hire --team studio --yes         # All 7 Studio Agents
-npx sujin777/eldo hire --all --yes                 # All 14 Agents
+npx sujin777/eldo_sj hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
+npx sujin777/eldo_sj hire --team browser-crew --yes   # All 7 Browser-Powered Agents
+npx sujin777/eldo_sj hire --team studio --yes         # All 7 Studio Agents
+npx sujin777/eldo_sj hire --all --yes                 # All 14 Agents
 
 # Ready-to-paste trigger prompts, lifecycle & live automation check
-npx sujin777/eldo prompts --ready
-npx sujin777/eldo info marketer
-npx sujin777/eldo update --dry-run
-npx sujin777/eldo remove marketer --dry-run
-npx sujin777/eldo doctor
-npx sujin777/eldo probe --json
+npx sujin777/eldo_sj prompts --ready
+npx sujin777/eldo_sj info marketer
+npx sujin777/eldo_sj update --dry-run
+npx sujin777/eldo_sj remove marketer --dry-run
+npx sujin777/eldo_sj doctor
+npx sujin777/eldo_sj probe --json
 ```
 
 </details>

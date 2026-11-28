@@ -8,7 +8,7 @@
 <br />
 
 <p>
-  <a href="#설치-방법-및-빠른-시작"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo-D6892A?style=for-the-badge&labelColor=0B0A09" alt="npx sujin777/eldo 설치" /></a>
+  <a href="#설치-방법-및-빠른-시작"><img src="https://img.shields.io/badge/INSTALL-npx_sujin777%2Feldo_sj-D6892A?style=for-the-badge&labelColor=0B0A09" alt="npx sujin777/eldo_sj 설치" /></a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-141210?style=for-the-badge&logo=node.js&logoColor=F4CE86" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Zero_npm_deps-MIT-141210?style=for-the-badge&labelColor=0B0A09&color=141210" alt="Zero npm deps MIT" />
 </p>
@@ -16,7 +16,7 @@
 <p>
   <a href="README.md">English</a> &nbsp;·&nbsp;
   <strong>한국어</strong> &nbsp;·&nbsp;
-  <a href="https://github.com/sujin777/eldo">GitHub</a> &nbsp;·&nbsp;
+  <a href="https://github.com/sujin777/eldo_sj">GitHub</a> &nbsp;·&nbsp;
   <a href="https://eldobrowser.com">eldobrowser.com</a>
 </p>
 
@@ -40,10 +40,10 @@
 ### 1. 한 줄 올인원 설치 (기본: 삭제 후 클린 재설치 · 개인정보 100% 보존)
 
 ```bash
-npx sujin777/eldo
+npx sujin777/eldo_sj
 ```
 
-`npx sujin777/eldo setup` 실행 시 **기본으로 기존 프로그램/엔진/확장 캐시를 삭제한 뒤 깔끔하게 재설치**하며, **사용자의 개인정보는 절대 삭제하지 않고 100% 보존**합니다:
+`npx sujin777/eldo_sj setup` 실행 시 **기본으로 기존 프로그램/엔진/확장 캐시를 삭제한 뒤 깔끔하게 재설치**하며, **사용자의 개인정보는 절대 삭제하지 않고 100% 보존**합니다:
 - **삭제 후 새로 설치되는 항목**: `engine/`(Chromium 엔진), `bridge-ext/`, `theme-ext/`, `search-ext/`, 런처 스크립트 (`--keep-engine` 옵션으로 엔진 재다운로드 생략 가능)
 - **항상 보존되는 개인정보**: `profile/`(로그인 쿠키·즐겨찾기·방문기록), `profiles/`(멀티 계정 프로필), `config.json`, `auth-state.json`, `routines.json`, `~/.connect-ai/assistant/`(`USER.md`, `SOUL.md`, `MEMORY.md`, 대화 기록, 커스텀 플러그인)
 
@@ -56,23 +56,23 @@ npx sujin777/eldo
 ### 2. 선택: 전역 CLI 설치 (`eldo` 명령어로 짧게 사용)
 
 ```bash
-npm install -g github:sujin777/eldo
+npm install -g github:sujin777/eldo_sj
 eldo setup
 ```
 
 ### 3. 브라우저 실행 · 진단 · 종료 명령어
 
 ```bash
-npx sujin777/eldo setup                          # 브라우저 엔진 설치 · 패치 · 스킬 동기화 · 실행
-npx sujin777/eldo start                          # ELDO 브라우저 실행 (ext 모드 · Windows 브리지 수정 적용)
-npx sujin777/eldo start "https://youtube.com"    # 특정 URL로 ELDO 브라우저 바로 열기
-npx sujin777/eldo stop                           # 실행 중인 ELDO 브라우저 데몬 종료
-npx sujin777/eldo doctor                         # 엔진 · 브리지 패치 · 에이전트 · 라이브 연결 상태 종합 진단
-npx sujin777/eldo probe --json                   # 자동화 스크립트용 라이브 HTTP /api/health 상태 확인
-npx sujin777/eldo patch                          # Windows ext 모드 브리지/창 표시 패치 수동 점검
+npx sujin777/eldo_sj setup                          # 브라우저 엔진 설치 · 패치 · 스킬 동기화 · 실행
+npx sujin777/eldo_sj start                          # ELDO 브라우저 실행 (ext 모드 · Windows 브리지 수정 적용)
+npx sujin777/eldo_sj start "https://youtube.com"    # 특정 URL로 ELDO 브라우저 바로 열기
+npx sujin777/eldo_sj stop                           # 실행 중인 ELDO 브라우저 데몬 종료
+npx sujin777/eldo_sj doctor                         # 엔진 · 브리지 패치 · 에이전트 · 라이브 연결 상태 종합 진단
+npx sujin777/eldo_sj probe --json                   # 자동화 스크립트용 라이브 HTTP /api/health 상태 확인
+npx sujin777/eldo_sj patch                          # Windows ext 모드 브리지/창 표시 패치 수동 점검
 ```
 
-> **Windows 참고**: AI 에이전트 내부의 격리 터미널에서 `start`를 실행해 창이 화면에 나타나지 않을 때는, 사용자 PowerShell에서 직접 `npx sujin777/eldo start`를 실행하거나 자동 생성된 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭하면 ELDO 브라우저 창이 즉시 표시됩니다.
+> **Windows 참고**: AI 에이전트 내부의 격리 터미널에서 `start`를 실행해 창이 화면에 나타나지 않을 때는, 사용자 PowerShell에서 직접 `npx sujin777/eldo_sj start`를 실행하거나 자동 생성된 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭하면 ELDO 브라우저 창이 즉시 표시됩니다.
 
 <br />
 
@@ -92,7 +92,7 @@ npx sujin777/eldo patch                          # Windows ext 모드 브리지/
 아래 글자를 그대로 복사해서 붙여넣고 **엔터(Enter)**를 누르세요.
 
 ```bash
-npx sujin777/eldo
+npx sujin777/eldo_sj
 ```
 
 잠깐 기다리면 ELDO 브라우저와 AI 연결 도구가 알아서 설치돼요. (따로 `.exe` 설치 파일을 찾아 누르지 않아도 돼요!)
@@ -101,7 +101,7 @@ npx sujin777/eldo
 터미널에 아래처럼 입력하고 엔터를 누르세요.
 
 ```bash
-npx sujin777/eldo start
+npx sujin777/eldo_sj start
 ```
 
 > 💡 Windows에서는 탐색기에서 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd` 파일을 더블클릭해서 바로 켤 수도 있어요!
@@ -123,26 +123,26 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
 
 | 이럴 때 쓰세요 | 입력할 명령어 |
 | :--- | :--- |
-| 처음 설치할 때 (브라우저 + AI 연결 한 번에) | `npx sujin777/eldo` |
-| ELDO 브라우저 켜기 | `npx sujin777/eldo start` |
-| 원하는 주소로 ELDO 브라우저 바로 열기 | `npx sujin777/eldo start "https://www.youtube.com"` |
-| 유튜브·네이버·구글 로그인 페이지 바로 열기 | `npx sujin777/eldo login youtube` |
-| 지금 어떤 사이트에 로그인됐는지 확인하기 | `npx sujin777/eldo auth status` |
-| 크롬 즐겨찾기(북마크) 모두 ELDO로 가져오기 | `npx sujin777/eldo import bookmarks --browser chrome --all-profiles` |
-| 내 PC에 설치된 브라우저·북마크 목록 보기 | `npx sujin777/eldo import list` |
-| 회사/개인 계정 프로필 따로 만들기·바꾸기 | `npx sujin777/eldo profile create work` · `profile use work` |
-| ELDO 브라우저 끄기 | `npx sujin777/eldo stop` |
-| 잘 설치됐는지 건강 검진하기 | `npx sujin777/eldo doctor` |
-| AI 직원들 목록 구경하기 | `npx sujin777/eldo list` |
+| 처음 설치할 때 (브라우저 + AI 연결 한 번에) | `npx sujin777/eldo_sj` |
+| ELDO 브라우저 켜기 | `npx sujin777/eldo_sj start` |
+| 원하는 주소로 ELDO 브라우저 바로 열기 | `npx sujin777/eldo_sj start "https://www.youtube.com"` |
+| 유튜브·네이버·구글 로그인 페이지 바로 열기 | `npx sujin777/eldo_sj login youtube` |
+| 지금 어떤 사이트에 로그인됐는지 확인하기 | `npx sujin777/eldo_sj auth status` |
+| 크롬 즐겨찾기(북마크) 모두 ELDO로 가져오기 | `npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles` |
+| 내 PC에 설치된 브라우저·북마크 목록 보기 | `npx sujin777/eldo_sj import list` |
+| 회사/개인 계정 프로필 따로 만들기·바꾸기 | `npx sujin777/eldo_sj profile create work` · `profile use work` |
+| ELDO 브라우저 끄기 | `npx sujin777/eldo_sj stop` |
+| 잘 설치됐는지 건강 검진하기 | `npx sujin777/eldo_sj doctor` |
+| AI 직원들 목록 구경하기 | `npx sujin777/eldo_sj list` |
 
 ### 혹시 잘 안 될 때? (자주 묻는 질문)
 
 - **Q. 실행했는데 브라우저 창이 안 보여요!**  
-  AI 채팅창 안의 터미널에서 켰을 때 창이 숨겨질 수 있어요. 직접 **PowerShell**을 열어 `npx sujin777/eldo start`를 입력하거나 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭해 보세요.
+  AI 채팅창 안의 터미널에서 켰을 때 창이 숨겨질 수 있어요. 직접 **PowerShell**을 열어 `npx sujin777/eldo_sj start`를 입력하거나 `%USERPROFILE%\.connect-ai\browser\Launch-ELDO.cmd`를 더블클릭해 보세요.
 - **Q. AI가 중간에 멈추고 로그인해 달라고 해요!**  
   안전하게 지키려고 멈춘 거예요. 열린 ELDO 창에서 직접 로그인한 뒤 AI에게 **"로그인 완료!"**라고 말하면 이어서 일해요.
 - **Q. 제대로 연결됐는지 어떻게 알아요?**  
-  `npx sujin777/eldo doctor`를 입력했을 때 `Browser Engine`, `ELDO Browser (bridge=true)`에 초록 체크(`✓`)가 뜨면 완벽하게 준비된 거예요!
+  `npx sujin777/eldo_sj doctor`를 입력했을 때 `Browser Engine`, `ELDO Browser (bridge=true)`에 초록 체크(`✓`)가 뜨면 완벽하게 준비된 거예요!
 
 <br />
 
@@ -160,14 +160,14 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
 
 ```bash
 # 개인 AI 비서 초기화 및 대화 (API 키 없이도 offline 로컬 도구 모드로 바로 작동!)
-npx sujin777/eldo assistant init
-npx sujin777/eldo assistant chat "브라우저 상태 확인해 줘"
-npx sujin777/eldo assistant chat "북마크에서 유튜브 찾아줘"
-npx sujin777/eldo assistant memory add "매일 아침 9시 유튜브 댓글 확인"
-npx sujin777/eldo assistant plugins
+npx sujin777/eldo_sj assistant init
+npx sujin777/eldo_sj assistant chat "브라우저 상태 확인해 줘"
+npx sujin777/eldo_sj assistant chat "북마크에서 유튜브 찾아줘"
+npx sujin777/eldo_sj assistant memory add "매일 아침 9시 유튜브 댓글 확인"
+npx sujin777/eldo_sj assistant plugins
 
 # 자유 대화(LLM) 연결 — Ollama(무료 로컬) · OpenAI · OpenRouter 자유 교체
-npx sujin777/eldo assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
+npx sujin777/eldo_sj assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
 ```
 
 #### 나만의 확장 플러그인 만들기 (10줄)
@@ -185,7 +185,7 @@ export default {
 ### 2. 스마트폰에서 ELDO 브라우저 & AI 비서 사용하기 (Mobile PWA)
 ```bash
 # 스마트폰 원격 서버 시작 (같은 Wi-Fi 스마트폰 주소 + 6자리 PIN 자동 출력)
-npx sujin777/eldo mobile --port 8765
+npx sujin777/eldo_sj mobile --port 8765
 # PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat 실행!
 ```
 1. 터미널에 출력된 **`Phone (Wi-Fi)` 주소**를 스마트폰 브라우저(Safari / Chrome)에서 엽니다.
@@ -196,24 +196,24 @@ npx sujin777/eldo mobile --port 8765
    - **✅ 승인**: 로그인·2FA·결제 승인 요청을 스마트폰에서 원터치 승인/거절
 4. PC에서도 모바일 전용 화면(인스타그램·쓰레드·모바일 네이버 등)으로 열고 싶을 때:
    ```bash
-   npx sujin777/eldo start "https://m.youtube.com" --mobile
+   npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
    ```
 
 ### 3. 서비스 로그인 · 멀티 계정 프로필 · 크롬 즐겨찾기 가져오기
 ```bash
 # 1단계: 서비스별 로그인 상태 확인 & 원클릭 로그인 열기 (비밀번호는 직접 입력)
-npx sujin777/eldo auth status
-npx sujin777/eldo login youtube
-npx sujin777/eldo login naver
+npx sujin777/eldo_sj auth status
+npx sujin777/eldo_sj login youtube
+npx sujin777/eldo_sj login naver
 
 # 2단계: 회사/개인 멀티 계정 프로필 분리
-npx sujin777/eldo profile create work --desc "회사 계정"
-npx sujin777/eldo profile use work
-npx sujin777/eldo profile list
+npx sujin777/eldo_sj profile create work --desc "회사 계정"
+npx sujin777/eldo_sj profile use work
+npx sujin777/eldo_sj profile list
 
 # 크롬(또는 Edge/Brave)의 모든 즐겨찾기를 ELDO로 안전하게 가져오기 (기존 북마크 자동 백업 + 중복 제거)
-npx sujin777/eldo import list
-npx sujin777/eldo import bookmarks --browser chrome --all-profiles
+npx sujin777/eldo_sj import list
+npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles
 ```
 
 <p align="center">
@@ -267,20 +267,20 @@ npx sujin777/eldo import bookmarks --browser chrome --all-profiles
 
 ```bash
 # 1인 기업 핵심 팀 채용 미리보기 (기본 dry-run)
-npx sujin777/eldo hire --team solo-founder --dry-run
+npx sujin777/eldo_sj hire --team solo-founder --dry-run
 
 # Claude Code · Antigravity · Codex · Cursor에 바로 채용
-npx sujin777/eldo hire --team solo-founder --yes
-npx sujin777/eldo hire --team browser-crew --yes
-npx sujin777/eldo hire --all --yes
+npx sujin777/eldo_sj hire --team solo-founder --yes
+npx sujin777/eldo_sj hire --team browser-crew --yes
+npx sujin777/eldo_sj hire --all --yes
 
 # 출근한 AI 직원의 검증된 프롬프트 · 업데이트 · 제거 · 라이브 점검
-npx sujin777/eldo prompts --ready
-npx sujin777/eldo info marketer
-npx sujin777/eldo update --dry-run
-npx sujin777/eldo remove marketer --dry-run
-npx sujin777/eldo doctor
-npx sujin777/eldo probe --json
+npx sujin777/eldo_sj prompts --ready
+npx sujin777/eldo_sj info marketer
+npx sujin777/eldo_sj update --dry-run
+npx sujin777/eldo_sj remove marketer --dry-run
+npx sujin777/eldo_sj doctor
+npx sujin777/eldo_sj probe --json
 ```
 
 </details>
