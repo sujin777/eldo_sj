@@ -527,7 +527,9 @@ async function runOfflineAssistant(message, tools) {
 
   // Bookmarks search
   if (/북마크|즐겨찾기|bookmark/i.test(text)) {
-    const q = text.replace(/북마크|즐겨찾기|bookmark|찾아줘|검색|보여줘|열어줘|목록/gi, "").trim();
+    const q = text
+      .replace(/북마크(?:에서|를|을|의)?|즐겨찾기(?:에서|를|을|의)?|bookmarks?|찾아\s*줘|찾아줘|검색해\s*줘|검색|보여\s*줘|보여줘|열어\s*줘|열어줘|목록/gi, "")
+      .trim();
     const res = await runTool("bookmarks_search", { query: q, limit: 12 });
     if (!res.items.length) {
       return { reply: q ? `"${q}"와 일치하는 ELDO 북마크를 찾지 못했어요.` : "아직 ELDO 북마크가 비어 있어요. `eldo import bookmarks --browser chrome`으로 가져올 수 있어요.", toolCalls };
