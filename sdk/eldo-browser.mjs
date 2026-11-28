@@ -1,0 +1,556 @@
+/**
+ * ELDO Self-Contained Browser Engine Installer, Windows Bridge Patcher & Launcher
+ * Zero external npm dependencies · Node.js 20+
+ *
+ * Solves:
+ * - Zero-click CLI installation of the codec-complete ELDO Chromium engine (`npx sujin777/eldo`)
+ * - Fix #3: Windows `ext` mode unpacked extension ID mismatch (Chrome hashes UTF-16LE on Windows,
+ *   causing `rejected upgrade /ext` / `CAB_NO_BRIDGE` in connect-ai-browser <= 0.5.3)
+ * - Fix #4: Detached visible GUI launch + launcher script generation + window-handle visibility probe
+ */
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  cpSync,
+  renameSync,
+  chmodSync,
+  statSync,
+} from "node:fs";
+import { join, dirname } from "node:path";
+import { homedir } from "node:os";
+import { spawn, spawnSync } from "node:child_process";
+import { resolveEldoHome, discoverEldo, probeEldo } from "./eldo-client.mjs";
+
+export const ENGINE_PREFIX = "eldo-engine-";
+
+export const ENGINE_TARGETS = {
+  "darwin-arm64": {
+    dirName: "eldo-engine-uc157",
+    label: "macOS arm64 · H.264/AAC (157)",
+    url: "https://github.com/ungoogled-software/ungoogled-chromium-macos/releases/download/157.0.8103.78-1.1/ungoogled-chromium_157.0.8103.78-1.1_arm64-macos.dmg",
+    file: "ungoogled-chromium-arm64.dmg",
+    archive: "dmg",
+  },
+  "darwin-x64": {
+    dirName: "eldo-engine-uc157",
+    label: "macOS x64 · H.264/AAC (157)",
+    url: "https://github.com/ungoogled-software/ungoogled-chromium-macos/releases/download/157.0.8103.78-1.1/ungoogled-chromium_157.0.8103.78-1.1_x86_64-macos.dmg",
+    file: "ungoogled-chromium-x64.dmg",
+    archive: "dmg",
+  },
+  "win32-x64": {
+    dirName: "eldo-engine-uc158",
+    label: "Windows x64 · H.264/AAC (158)",
+    url: "https://github.com/ungoogled-software/ungoogled-chromium-windows/releases/download/158.0.8127.88-1.1/ungoogled-chromium_158.0.8127.88-1.1_windows_x64.zip",
+    file: "ungoogled-chromium-win64.zip",
+    innerDir: "ungoogled-chromium_158.0.8127.88-1.1_windows_x64",
+    archive: "zip",
+  },
+  "win32-arm64": {
+    dirName: "eldo-engine-uc158",
+    label: "Windows arm64 · H.264/AAC (158)",
+    url: "https://github.com/ungoogled-software/ungoogled-chromium-windows/releases/download/158.0.8127.88-1.1/ungoogled-chromium_158.0.8127.88-1.1_windows_arm64.zip",
+    file: "ungoogled-chromium-win-arm64.zip",
+    innerDir: "ungoogled-chromium_158.0.8127.88-1.1_windows_arm64",
+    archive: "zip",
+  },
+};
+
+export function currentEngineTarget(platform = process.platform, arch = process.arch) {
+  return ENGINE_TARGETS[`${platform}-${arch}`] || null;
+}
+
+export function resolveConnectAiHome(connectAiHome) {
+  return connectAiHome || process.env.CONNECT_AI_HOME || join(homedir(), ".connect-ai");
+}
+
+/**
+ * Compute Chrome's unpacked extension ID matching Chromium's GenerateIdForPath:
+ * - On Windows (win32): uppercase drive letter, hash UTF-16LE bytes of the resolved path.
+ * - On macOS / Linux: hash UTF-8 bytes of the resolved path.
+ */
+export function unpackedExtensionId(dir, platform = process.platform) {
+  const input = platform === "win32"
+    ? Buffer.from(String(dir).replace(/^[a-z]:/, (m) => m.toUpperCase()), "utf16le")
+    : Buffer.from(String(dir), "utf8");
+  return createHash("sha256")
+    .update(input)
+    .digest("hex")
+    .slice(0, 32)
+    .replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
+}
+
+function exeInside(dir, platform = process.platform) {
+  if (platform === "darwin") {
+    const branded = join(dir, "ELDO.app", "Contents", "MacOS", "Chromium");
+    if (existsSync(branded)) return branded;
+    const raw = join(dir, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium");
+    if (existsSync(raw)) return raw;
+    const direct = join(dir, "Chromium.app", "Contents", "MacOS", "Chromium");
+    if (existsSync(direct)) return direct;
+    return null;
+  }
+  if (platform === "win32") {
+    const win = join(dir, "chrome-win", "chrome.exe");
+    if (existsSync(win)) return win;
+    const flat = join(dir, "chrome.exe");
+    if (existsSync(flat)) return flat;
+    try {
+      for (const entry of readdirSync(dir)) {
+        const sub = join(dir, entry, "chrome.exe");
+        if (existsSync(sub)) return sub;
+      }
+    } catch {}
+    return null;
+  }
+  const linux = join(dir, "chrome");
+  return existsSync(linux) ? linux : null;
+}
+
+/** Locate an installed ELDO Chromium engine inside `<home>/engine`. */
+export function findInstalledEngine({ home, platform = process.platform, arch = process.arch } = {}) {
+  const dir = resolveEldoHome(home);
+  const engineRoot = join(dir, "engine");
+  if (!existsSync(engineRoot)) return null;
+  const target = currentEngineTarget(platform, arch);
+  if (target) {
+    const pinned = exeInside(join(engineRoot, target.dirName), platform);
+    if (pinned) return pinned;
+  }
+  try {
+    const dirs = readdirSync(engineRoot)
+      .filter((n) => n.startsWith(ENGINE_PREFIX))
+      .sort()
+      .reverse();
+    for (const d of dirs) {
+      const hit = exeInside(join(engineRoot, d), platform);
+      if (hit) return hit;
+    }
+  } catch {}
+  return null;
+}
+
+/** Locate the newest installed connect-ai-browser runtime (`bin/cab.mjs`). */
+export function findCabRuntime({ connectAiHome } = {}) {
+  const base = join(resolveConnectAiHome(connectAiHome), "connect-ai-browser");
+  if (!existsSync(base)) return null;
+  try {
+    const versions = readdirSync(base)
+      .filter((v) => existsSync(join(base, v, "bin", "cab.mjs")))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    if (!versions.length) return null;
+    const version = versions[0];
+    const dir = join(base, version);
+    return { version, dir, cabBin: join(dir, "bin", "cab.mjs"), daemonFile: join(dir, "lib", "daemon.mjs") };
+  } catch {
+    return null;
+  }
+}
+
+const BUGGY_EXT_ID_RE =
+  /export function unpackedExtensionId\(dir\)\s*\{\s*return createHash\("sha256"\)\.update\(dir\)\.digest\("hex"\)\.slice\(0,\s*32\)\.replace\(\/\[0-9a-f\]\/g,\s*\(c\)\s*=>\s*String\.fromCharCode\(97\s*\+\s*parseInt\(c,\s*16\)\)\);\s*\}/;
+
+const FIXED_EXT_ID_SRC = `export function unpackedExtensionId(dir) {
+  // ELDO-WIN-FIX: Chrome hashes unpacked extension paths as UTF-16LE with uppercase drive letter on Windows
+  const input = process.platform === "win32"
+    ? Buffer.from(String(dir).replace(/^[a-z]:/, (m) => m.toUpperCase()), "utf16le")
+    : Buffer.from(String(dir), "utf8");
+  return createHash("sha256").update(input).digest("hex").slice(0, 32).replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
+}`;
+
+const BUGGY_SPAWN_STR =
+  'chrome = spawn(exe, chromeArgs(config, { mode, extDir, themeExtDir, searchExtDir, startUrl }), { stdio: "ignore" });';
+
+const FIXED_SPAWN_STR =
+  'chrome = spawn(exe, chromeArgs(config, { mode, extDir, themeExtDir, searchExtDir, startUrl }), { stdio: "ignore", windowsHide: Boolean(headless) });';
+
+/**
+ * Patch installed connect-ai-browser runtime(s) to fix:
+ * - #3: Windows `ext` mode unpacked extension ID (UTF-16LE) so Bridge WebSocket upgrades succeed (`bridge: true`)
+ * - #4: Explicit `windowsHide: Boolean(headless)` when spawning Chromium on Windows
+ */
+export function patchConnectAiBrowser({ connectAiHome } = {}) {
+  const base = join(resolveConnectAiHome(connectAiHome), "connect-ai-browser");
+  const result = { runtimesFound: 0, patchedFiles: [], alreadyPatched: [], skipped: [] };
+  if (!existsSync(base)) return result;
+
+  let versions = [];
+  try {
+    versions = readdirSync(base).filter((v) => existsSync(join(base, v, "lib", "daemon.mjs")));
+  } catch {
+    return result;
+  }
+  result.runtimesFound = versions.length;
+
+  for (const v of versions) {
+    const daemonFile = join(base, v, "lib", "daemon.mjs");
+    let src = readFileSync(daemonFile, "utf8");
+    let changed = false;
+    const fixes = [];
+
+    if (!src.includes("ELDO-WIN-FIX")) {
+      if (BUGGY_EXT_ID_RE.test(src)) {
+        src = src.replace(BUGGY_EXT_ID_RE, FIXED_EXT_ID_SRC);
+        changed = true;
+        fixes.push("win32-utf16le-extension-id");
+      }
+    }
+    if (src.includes(BUGGY_SPAWN_STR)) {
+      src = src.replace(BUGGY_SPAWN_STR, FIXED_SPAWN_STR);
+      changed = true;
+      fixes.push("win32-visible-window-spawn");
+    }
+
+    if (changed) {
+      writeFileSync(daemonFile, src, "utf8");
+      result.patchedFiles.push({ version: v, file: daemonFile, fixes });
+    } else if (src.includes("ELDO-WIN-FIX")) {
+      result.alreadyPatched.push({ version: v, file: daemonFile });
+    } else {
+      result.skipped.push({ version: v, file: daemonFile, reason: "unrecognized daemon.mjs layout" });
+    }
+  }
+  return result;
+}
+
+/** Ensure `<home>`, `profile/`, and default `config.json` exist. */
+export function ensureBrowserProfile({ home } = {}) {
+  const dir = resolveEldoHome(home);
+  const profileDir = join(dir, "profile");
+  const configFile = join(dir, "config.json");
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(profileDir, { recursive: true });
+  if (!existsSync(configFile)) {
+    writeFileSync(
+      configFile,
+      JSON.stringify(
+        {
+          allow: [],
+          deny: [],
+          channel: "cft",
+          windowSize: [1280, 860],
+          show: "auto",
+          windowMode: "single",
+        },
+        null,
+        2,
+      ) + "\n",
+      "utf8",
+    );
+  }
+  return { home: dir, profileDir, configFile };
+}
+
+/**
+ * Write a standalone desktop launcher script (`Launch-ELDO.cmd` on Windows, `launch-eldo.sh` on Unix)
+ * so the user can always open a visible ELDO window even if launched from a non-interactive/sandboxed terminal.
+ */
+export function writeBrowserLauncher({ home, enginePath, cabBin, platform = process.platform } = {}) {
+  const dir = resolveEldoHome(home);
+  const profileDir = join(dir, "profile");
+  mkdirSync(dir, { recursive: true });
+
+  if (platform === "win32") {
+    const launcherPath = join(dir, "Launch-ELDO.cmd");
+    const lines = [
+      "@echo off",
+      "setlocal",
+      'set "URL=%~1"',
+      'if "%URL%"=="" set "URL=https://eldobrowser.com"',
+    ];
+    if (cabBin && existsSync(cabBin)) {
+      lines.push(`node "${cabBin}" start --mode ext`);
+      lines.push(`if errorlevel 1 (`);
+      lines.push(`  start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window "%URL%"`);
+      lines.push(`) else (`);
+      lines.push(`  if not "%~1"=="" node "${cabBin}" open "%~1"`);
+      lines.push(`)`);
+    } else {
+      lines.push(`start "" "${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --window-size=1280,860 --new-window "%URL%"`);
+    }
+    writeFileSync(launcherPath, lines.join("\r\n") + "\r\n", "utf8");
+    return launcherPath;
+  }
+
+  const launcherPath = join(dir, "launch-eldo.sh");
+  const lines = [
+    "#!/usr/bin/env bash",
+    "set -euo pipefail",
+    'URL="${1:-}"',
+  ];
+  if (cabBin && existsSync(cabBin)) {
+    lines.push(`node "${cabBin}" start --mode ext`);
+    lines.push('if [ -n "$URL" ]; then');
+    lines.push(`  node "${cabBin}" open "$URL"`);
+    lines.push("fi");
+  } else {
+    lines.push(`"${enginePath}" --user-data-dir="${profileDir}" --no-first-run --no-default-browser-check --new-window "\${URL:-https://eldobrowser.com}" &`);
+  }
+  writeFileSync(launcherPath, lines.join("\n") + "\n", "utf8");
+  try {
+    chmodSync(launcherPath, 0o755);
+  } catch {}
+  return launcherPath;
+}
+
+async function downloadFile(url, destPath, { silent = false } = {}) {
+  const curlBin = process.platform === "win32" ? "curl.exe" : "curl";
+  const r = spawnSync(curlBin, ["-fSL", "--retry", "2", url, "-o", destPath], {
+    stdio: silent ? "pipe" : "inherit",
+  });
+  if (r.status === 0 && existsSync(destPath) && statSync(destPath).size > 0) return;
+
+  // Pure Node.js fetch fallback if curl is unavailable
+  const res = await fetch(url, { redirect: "follow" });
+  if (!res.ok) throw new Error(`Download failed (${res.status}) for ${url}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  writeFileSync(destPath, buf);
+}
+
+/**
+ * Download and install the codec-complete ELDO Chromium engine directly via CLI
+ * (no manual .exe / .dmg double-click required).
+ */
+export async function ensureBrowserEngine({ home, force = false, silent = false, onProgress = null } = {}) {
+  const { home: dir } = ensureBrowserProfile({ home });
+  const existing = !force ? findInstalledEngine({ home: dir }) : null;
+  if (existing) {
+    return { installed: true, downloaded: false, enginePath: existing, home: dir };
+  }
+
+  const target = currentEngineTarget();
+  if (!target) {
+    throw new Error(
+      `Unsupported platform ${process.platform}/${process.arch} for prebuilt ELDO engine. Visit https://eldobrowser.com`,
+    );
+  }
+
+  const engineRoot = join(dir, "engine");
+  mkdirSync(engineRoot, { recursive: true });
+  const destDir = join(engineRoot, target.dirName);
+  const stageDir = `${destDir}.tmp-${process.pid}`;
+  const archivePath = join(stageDir, target.file);
+
+  rmSync(stageDir, { recursive: true, force: true });
+  mkdirSync(stageDir, { recursive: true });
+
+  const report = (msg) => {
+    if (typeof onProgress === "function") onProgress(msg);
+    else if (!silent) console.log(msg);
+  };
+
+  report(`Downloading ELDO browser engine (${target.label})...`);
+  try {
+    await downloadFile(target.url, archivePath, { silent });
+    report("Extracting ELDO browser engine...");
+
+    if (process.platform === "win32") {
+      const ex = spawnSync(
+        "powershell.exe",
+        ["-NoProfile", "-Command", `Expand-Archive -Path '${archivePath}' -DestinationPath '${stageDir}' -Force`],
+        { stdio: silent ? "pipe" : "inherit" },
+      );
+      if (ex.status !== 0) throw new Error("Failed to extract Windows Chromium archive");
+      rmSync(archivePath, { force: true });
+
+      const normalized = join(stageDir, "chrome-win");
+      if (!existsSync(join(normalized, "chrome.exe"))) {
+        let extractedDir = target.innerDir && existsSync(join(stageDir, target.innerDir, "chrome.exe"))
+          ? join(stageDir, target.innerDir)
+          : null;
+        if (!extractedDir) {
+          for (const entry of readdirSync(stageDir)) {
+            const p = join(stageDir, entry);
+            if (existsSync(join(p, "chrome.exe"))) {
+              extractedDir = p;
+              break;
+            }
+          }
+        }
+        if (!extractedDir) throw new Error("chrome.exe not found inside extracted archive");
+        renameSync(extractedDir, normalized);
+      }
+    } else if (process.platform === "darwin") {
+      const mountPoint = join(stageDir, "mnt");
+      mkdirSync(mountPoint, { recursive: true });
+      const attach = spawnSync("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mountPoint, archivePath], {
+        encoding: "utf8",
+      });
+      if (attach.status !== 0) throw new Error(`hdiutil attach failed: ${attach.stderr || attach.stdout}`);
+      try {
+        const srcApp = join(mountPoint, "Chromium.app");
+        if (!existsSync(srcApp)) throw new Error("Chromium.app not found in mounted DMG");
+        mkdirSync(join(stageDir, "chrome-mac"), { recursive: true });
+        cpSync(srcApp, join(stageDir, "chrome-mac", "Chromium.app"), { recursive: true, verbatimSymlinks: true });
+      } finally {
+        spawnSync("hdiutil", ["detach", mountPoint, "-force"], { stdio: "ignore" });
+      }
+      rmSync(archivePath, { force: true });
+      rmSync(mountPoint, { recursive: true, force: true });
+    }
+
+    rmSync(destDir, { recursive: true, force: true });
+    renameSync(stageDir, destDir);
+    const enginePath = findInstalledEngine({ home: dir });
+    if (!enginePath) throw new Error(`Engine extracted to ${destDir}, but executable was not found`);
+    return { installed: true, downloaded: true, enginePath, home: dir, target: target.label };
+  } catch (err) {
+    rmSync(stageDir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+/** Check on Windows whether a running browser PID actually owns a visible desktop window. */
+export function checkWindowsVisibility(pid) {
+  if (process.platform !== "win32" || !Number.isInteger(pid) || pid <= 0) {
+    return { checked: false, visible: null, handle: null };
+  }
+  const ps = `$p = Get-Process -Id ${pid} -ErrorAction SilentlyContinue; if ($p) { Write-Output ($p.MainWindowHandle.ToInt64()) } else { Write-Output -1 }`;
+  const r = spawnSync("powershell.exe", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 5000 });
+  const val = Number((r.stdout || "").trim());
+  if (!Number.isFinite(val) || val < 0) return { checked: true, visible: false, handle: 0 };
+  return { checked: true, visible: val > 0, handle: val };
+}
+
+/**
+ * Start ELDO browser cleanly:
+ * - Auto-installs engine if missing
+ * - Applies Windows #3/#4 patches to connect-ai-browser runtime
+ * - Prefers `cab start --mode <ext|cdp>` when connect-ai-browser is installed; otherwise launches engine directly detached
+ * - Checks live HTTP health + Windows window handle visibility so isolated terminals get a clear hint
+ */
+export async function startBrowser({
+  home,
+  connectAiHome,
+  mode = "ext",
+  url = null,
+  silent = false,
+  autoInstall = true,
+} = {}) {
+  const dir = resolveEldoHome(home);
+  let enginePath = findInstalledEngine({ home: dir });
+  if (!enginePath && autoInstall) {
+    const res = await ensureBrowserEngine({ home: dir, silent });
+    enginePath = res.enginePath;
+  }
+  if (!enginePath) {
+    throw new Error("ELDO browser engine is not installed. Run: eldo setup");
+  }
+
+  const patch = patchConnectAiBrowser({ connectAiHome });
+  const runtime = findCabRuntime({ connectAiHome });
+  const launcherPath = writeBrowserLauncher({ home: dir, enginePath, cabBin: runtime?.cabBin });
+
+  const already = await probeEldo({ home: dir, timeout: 1500 });
+  if (already.reachable) {
+    if (url && runtime) {
+      spawnSync(process.execPath, [runtime.cabBin, "open", url], { stdio: "ignore", timeout: 15000 });
+    }
+    const vis = checkWindowsVisibility(already.chromePid);
+    return {
+      started: true,
+      alreadyRunning: true,
+      driver: runtime ? "cab" : "direct",
+      probe: already,
+      patch,
+      launcherPath,
+      visibility: vis,
+    };
+  }
+
+  if (runtime) {
+    const startArgs = [runtime.cabBin, "start", "--mode", mode];
+    const r = spawnSync(process.execPath, startArgs, {
+      encoding: "utf8",
+      env: { ...process.env, ELDO_HOME: dir, CAB_HOME: dir },
+      timeout: 35000,
+    });
+    if (r.status !== 0) {
+      throw new Error(`ELDO start failed: ${(r.stderr || r.stdout || "").trim()}`);
+    }
+    // Give the Bridge extension a moment to connect in ext mode
+    let probe = await probeEldo({ home: dir, timeout: 3000 });
+    if (mode === "ext") {
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline && probe.reachable && !probe.health?.bridge) {
+        await new Promise((res) => setTimeout(res, 250));
+        probe = await probeEldo({ home: dir, timeout: 2000 });
+      }
+    }
+    if (url) {
+      spawnSync(process.execPath, [runtime.cabBin, "open", url], {
+        stdio: "ignore",
+        env: { ...process.env, ELDO_HOME: dir, CAB_HOME: dir },
+        timeout: 15000,
+      });
+    }
+    const vis = checkWindowsVisibility(probe.chromePid);
+    return {
+      started: true,
+      alreadyRunning: false,
+      driver: "cab",
+      mode,
+      bridgeConnected: mode === "ext" ? Boolean(probe.health?.bridge) : null,
+      probe,
+      patch,
+      launcherPath,
+      visibility: vis,
+    };
+  }
+
+  // Direct standalone Chromium launch (when connect-ai-browser daemon isn't installed)
+  const { profileDir } = ensureBrowserProfile({ home: dir });
+  const args = [
+    `--user-data-dir=${profileDir}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--window-size=1280,860",
+    "--new-window",
+    url || "https://eldobrowser.com",
+  ];
+  const child = spawn(enginePath, args, {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: false,
+  });
+  child.unref();
+  await new Promise((res) => setTimeout(res, 1500));
+  const vis = checkWindowsVisibility(child.pid);
+  return {
+    started: true,
+    alreadyRunning: false,
+    driver: "direct",
+    pid: child.pid,
+    enginePath,
+    patch,
+    launcherPath,
+    visibility: vis,
+  };
+}
+
+/** Stop a running local ELDO browser daemon cleanly. */
+export async function stopBrowser({ home, connectAiHome } = {}) {
+  const dir = resolveEldoHome(home);
+  const runtime = findCabRuntime({ connectAiHome });
+  const current = discoverEldo({ home: dir });
+  if (!current.running) {
+    return { stopped: true, wasRunning: false };
+  }
+  if (runtime) {
+    const r = spawnSync(process.execPath, [runtime.cabBin, "stop"], {
+      encoding: "utf8",
+      env: { ...process.env, ELDO_HOME: dir, CAB_HOME: dir },
+      timeout: 15000,
+    });
+    return { stopped: r.status === 0, wasRunning: true, output: (r.stdout || r.stderr || "").trim() };
+  }
+  try {
+    process.kill(current.daemonPid, "SIGTERM");
+  } catch {}
+  return { stopped: true, wasRunning: true };
+}

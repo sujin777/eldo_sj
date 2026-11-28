@@ -23,6 +23,16 @@ import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { discoverEldo, probeEldo, resolveEldoHome } from "../sdk/eldo-client.mjs";
+import {
+  currentEngineTarget,
+  findInstalledEngine,
+  findCabRuntime,
+  patchConnectAiBrowser,
+  ensureBrowserEngine,
+  writeBrowserLauncher,
+  startBrowser,
+  stopBrowser,
+} from "../sdk/eldo-browser.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -126,7 +136,14 @@ function progressBar(done, total, width = 14) {
 }
 
 const args = process.argv.slice(2);
-const cmd = (args[0] && !args[0].startsWith("-")) ? args[0] : (args.includes("--list") ? "list" : args.includes("--version") || args.includes("-v") ? "version" : args.includes("--help") || args.includes("-h") ? "help" : "list");
+const isBareInvocation = args.length === 0;
+const cmd = (args[0] && !args[0].startsWith("-"))
+  ? args[0]
+  : (args.includes("--setup") ? "setup"
+    : args.includes("--list") ? "list"
+    : args.includes("--version") || args.includes("-v") ? "version"
+    : args.includes("--help") || args.includes("-h") ? "help"
+    : "default");
 const rest = (args[0] && !args[0].startsWith("-")) ? args.slice(1) : args;
 
 const hasFlag = (name) => rest.includes(name) || args.includes(name);
@@ -135,7 +152,7 @@ const flagVal = (name) => {
   return i >= 0 && rest[i + 1] && !rest[i + 1].startsWith("-") ? rest[i + 1] : null;
 };
 
-const VALUE_FLAGS = new Set(["--team", "--dir", "--agent", "--ref", "--timeout"]);
+const VALUE_FLAGS = new Set(["--team", "--dir", "--agent", "--ref", "--timeout", "--mode", "--url"]);
 
 function detectAgentDirs(env = process.env, home = homedir()) {
   const claude = env.CLAUDE_CONFIG_DIR || join(home, ".claude");
@@ -310,10 +327,10 @@ function cmdList() {
   console.log("");
 
   const quick = [
+    [`${CLI_CMD} setup`, "Install ELDO browser engine, patch Windows bridge & sync skills"],
+    [`${CLI_CMD} start`, "Launch ELDO browser visibly (ext mode with Windows fix)"],
     [`${CLI_CMD} hire --team solo-founder --dry-run`, "Preview solo-founder team install"],
-    [`${CLI_CMD} update --dry-run`, "Preview updates for installed crew"],
     [`${CLI_CMD} probe --json`, "Live HTTP health check for automation"],
-    [`${CLI_CMD} prompts --ready`, "Copy-paste prompts for installed crew"],
   ];
   const cmdW = Math.max(...quick.map(([c]) => c.length)) + 2;
   console.log(sectionHeader("QUICK COMMANDS", { accent: true, tag: okPill(" ready ") }));
@@ -622,6 +639,11 @@ async function cmdDoctor() {
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   const dirs = detectAgentDirs();
   const browser = await probeEldo({ timeout: Number(flagVal("--timeout")) || 2000 });
+  const enginePath = findInstalledEngine();
+  const target = currentEngineTarget();
+  const runtime = findCabRuntime();
+  const patch = patchConnectAiBrowser();
+  const launcherPath = enginePath ? writeBrowserLauncher({ enginePath, cabBin: runtime?.cabBin }) : null;
   const installed = REG.employees.filter((e) => isSkillInstalled(e, dirs)).map((e) => e.id);
   const eldoSkillInstalled = isSkillInstalled("eldo-browser", dirs) || isSkillInstalled("connect-ai-browser", dirs);
 
@@ -629,6 +651,13 @@ async function cmdDoctor() {
     ok: nodeMajor >= 20,
     node: process.versions.node,
     platform: `${process.platform}/${process.arch}`,
+    browserEngine: {
+      installed: Boolean(enginePath),
+      path: enginePath,
+      target: target?.label || null,
+    },
+    bridgePatch: patch,
+    launcherPath,
     eldoBrowser: browser,
     eldoSkillInstalled,
     agentsDetected: dirs.map((d) => ({ id: d.id, label: d.label, skills: d.skills })),
@@ -645,10 +674,162 @@ async function cmdDoctor() {
   heroBanner({ browser, dirs, installedCount: installed.length });
   console.log(sectionHeader("ELDO ENVIRONMENT DOCTOR", { accent: true }));
   console.log(railLine(`${nodeMajor >= 20 ? ok("✓ ok  ") : amber("! warn")} Node.js ${white(process.versions.node)} ${dim(`(${process.platform}/${process.arch})`)}`, { accent: true }));
-  console.log(railLine(`${browser.reachable ? ok("✓ ok  ") : amber("· info")} ELDO Browser: ${browser.reachable ? ok(`reachable at ${browser.baseUrl} (${browser.mode}, ${browser.latencyMs}ms)`) : dim(`${browser.reason || "not running"} — download at ${REG.website}`)}`, { accent: true }));
+  console.log(railLine(`${enginePath ? ok("✓ ok  ") : amber("· info")} Browser Engine: ${enginePath ? ok(enginePath) : dim(`not installed (run: ${CLI_CMD} setup)`)}`, { accent: true }));
+  console.log(railLine(`${browser.reachable ? ok("✓ ok  ") : amber("· info")} ELDO Browser: ${browser.reachable ? ok(`reachable at ${browser.baseUrl} (${browser.mode}, ${browser.latencyMs}ms${browser.mode === "ext" ? `, bridge=${Boolean(browser.health?.bridge)}` : ""})`) : dim(`${browser.reason || "not running"} (run: ${CLI_CMD} start)`)}`, { accent: true }));
+  if (patch.runtimesFound > 0) {
+    const pMsg = patch.patchedFiles.length
+      ? ok(`patched ${patch.patchedFiles.length} runtime(s) (Windows UTF-16LE bridge + visible spawn)`)
+      : ok(`${patch.alreadyPatched.length}/${patch.runtimesFound} runtime(s) already patched`);
+    console.log(railLine(`${ok("✓ ok  ")} Windows Bridge Fix: ${pMsg}`, { accent: true }));
+  }
+  if (launcherPath) {
+    console.log(railLine(`${ok("✓ ok  ")} Desktop Launcher: ${white(launcherPath)}`, { accent: true }));
+  }
   console.log(railLine(`${eldoSkillInstalled ? ok("✓ ok  ") : amber("· info")} ELDO Agent Skill: ${eldoSkillInstalled ? ok("installed") : dim(`not installed (run: ${CLI_CMD} skill --install)`)}`, { accent: true }));
   console.log(railLine(`${dirs.length ? ok("✓ ok  ") : amber("· info")} AI Coding Agents: ${dirs.length ? white(dirs.map((d) => d.label).join(", ")) : dim("none detected")}`, { accent: true }));
   console.log(railLine(`${installed.length ? ok("✓ ok  ") : amber("· info")} Hired AI Employees: ${ok(`${installed.length}/${REG.employees.length}`)}${installed.length ? dim(` (${installed.join(", ")})`) : ""}`, { accent: true }));
+  console.log("");
+}
+
+function installEldoSkillsInternal() {
+  const src = join(ROOT, "skills", "eldo-browser", "SKILL.md");
+  const targets = filterAgentDirs(detectAgentDirs());
+  const installed = [];
+  for (const t of targets) {
+    const destDir = join(t.skills, "eldo-browser");
+    const destFile = join(destDir, "SKILL.md");
+    mkdirSync(destDir, { recursive: true });
+    copyFileSync(src, destFile);
+    installed.push({ agent: t.id, label: t.label, path: destFile });
+  }
+  return installed;
+}
+
+async function cmdSetup() {
+  const json = hasFlag("--json");
+  const force = hasFlag("--force");
+  const noLaunch = hasFlag("--no-launch");
+  const mode = flagVal("--mode") || "ext";
+
+  if (!json) {
+    header();
+    console.log(sectionHeader("ELDO ALL-IN-ONE BROWSER SETUP", { accent: true }));
+  }
+
+  const engine = await ensureBrowserEngine({
+    force,
+    silent: json,
+    onProgress: json ? null : (msg) => console.log(railLine(`${gold("→")} ${soft(msg)}`, { accent: true })),
+  });
+  if (!json) {
+    console.log(railLine(`${ok("✓")} Browser Engine: ${white(engine.enginePath)} ${dim(engine.downloaded ? "(installed)" : "(ready)")}`, { accent: true }));
+  }
+
+  const patch = patchConnectAiBrowser();
+  if (!json && patch.runtimesFound > 0) {
+    const pText = patch.patchedFiles.length
+      ? `applied Windows bridge & visible-spawn patch to ${patch.patchedFiles.length} runtime(s)`
+      : `all ${patch.alreadyPatched.length} runtime(s) patched`;
+    console.log(railLine(`${ok("✓")} Windows Bridge Fix: ${ok(pText)}`, { accent: true }));
+  }
+
+  const skills = hasFlag("--skip-skill") ? [] : installEldoSkillsInternal();
+  if (!json) {
+    console.log(railLine(`${ok("✓")} Agent Skill: ${skills.length ? ok(`synced to ${skills.map((s) => s.label).join(", ")}`) : dim("no agent folder detected")}`, { accent: true }));
+  }
+
+  const runtime = findCabRuntime();
+  const launcherPath = writeBrowserLauncher({ enginePath: engine.enginePath, cabBin: runtime?.cabBin });
+  if (!json) {
+    console.log(railLine(`${ok("✓")} Desktop Launcher: ${white(launcherPath)}`, { accent: true }));
+  }
+
+  let launch = null;
+  if (!noLaunch) {
+    try {
+      launch = await startBrowser({ mode, url: flagVal("--url"), silent: json, autoInstall: false });
+      if (!json) {
+        const bText = launch.driver === "cab"
+          ? `running (${mode} mode${mode === "ext" ? `, bridge=${launch.bridgeConnected}` : ""}, ${launch.probe?.baseUrl || ""})`
+          : `launched standalone (PID ${launch.pid})`;
+        console.log(railLine(`${ok("✓")} ELDO Browser: ${ok(bText)}`, { accent: true }));
+        if (launch.visibility?.checked && !launch.visibility.visible) {
+          console.log(railLine(`${amber("! note")} Non-interactive terminal detected (window handle=0). Run launcher from your desktop shell:`, { accent: true }));
+          console.log(railLine(`  ${gold("❯")} ${bold(goldHi(`"${launcherPath}"`))}`, { accent: true }));
+        }
+      }
+    } catch (err) {
+      launch = { started: false, error: err?.message || String(err) };
+      if (!json) {
+        console.log(railLine(`${amber("! warn")} Auto-launch skipped: ${soft(launch.error)}`, { accent: true }));
+        console.log(railLine(`  ${gold("❯")} Launch anytime: ${bold(goldHi(`"${launcherPath}"`))}`, { accent: true }));
+      }
+    }
+  }
+
+  if (json) {
+    console.log(JSON.stringify({ ok: true, engine, patch, skills, launcherPath, launch }, null, 2));
+  } else {
+    console.log("");
+  }
+}
+
+async function cmdStart() {
+  const json = hasFlag("--json");
+  const mode = flagVal("--mode") || "ext";
+  const positionalUrl = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  const url = flagVal("--url") || positionalUrl || null;
+  const res = await startBrowser({ mode, url, silent: json, autoInstall: true });
+
+  if (json) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+  header();
+  console.log(sectionHeader("ELDO BROWSER LAUNCH", { accent: true, tag: okPill(" ● Running ") }));
+  if (res.driver === "cab") {
+    console.log(railLine(`${ok("✓ ok  ")} Control Plane: ${ok(`${res.probe?.baseUrl || "ready"} (${res.mode || mode} mode${res.bridgeConnected !== null ? `, bridge=${res.bridgeConnected}` : ""})`)}`, { accent: true }));
+  } else {
+    console.log(railLine(`${ok("✓ ok  ")} Standalone Engine: ${ok(`PID ${res.pid}`)} ${dim(res.enginePath)}`, { accent: true }));
+  }
+  console.log(railLine(`${ok("✓ ok  ")} Desktop Launcher: ${white(res.launcherPath)}`, { accent: true }));
+  if (res.visibility?.checked && !res.visibility.visible) {
+    console.log(railLine(`${amber("! note")} Window is not visible from this terminal session (Handle=0). Double-click or run from PowerShell:`, { accent: true }));
+    console.log(railLine(`  ${gold("❯")} ${bold(goldHi(`"${res.launcherPath}"`))}`, { accent: true }));
+  }
+  console.log("");
+}
+
+async function cmdStop() {
+  const res = await stopBrowser();
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+  console.log(res.wasRunning ? `${ok("✓")} ELDO Browser stopped.` : `${dim("·")} ELDO Browser is not running.`);
+}
+
+function cmdPatch() {
+  const res = patchConnectAiBrowser();
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+  header();
+  console.log(sectionHeader("ELDO WINDOWS BRIDGE & LAUNCH PATCHER", { accent: true }));
+  if (!res.runtimesFound) {
+    console.log(railLine(dim("No connect-ai-browser runtime found under ~/.connect-ai/connect-ai-browser."), { accent: true }));
+  } else {
+    for (const p of res.patchedFiles) {
+      console.log(railLine(`${ok("✓ patched")} v${p.version} (${p.fixes.join(", ")}) -> ${dim(p.file)}`, { accent: true }));
+    }
+    for (const p of res.alreadyPatched) {
+      console.log(railLine(`${ok("✓ ok     ")} v${p.version} already patched -> ${dim(p.file)}`, { accent: true }));
+    }
+    for (const p of res.skipped) {
+      console.log(railLine(`${amber("· skip   ")} v${p.version} (${p.reason}) -> ${dim(p.file)}`, { accent: true }));
+    }
+  }
   console.log("");
 }
 
@@ -711,6 +892,10 @@ function cmdHelp() {
   console.log(sectionHeader("USAGE & COMMANDS", { accent: true }));
   console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} <command> [options]`))}`, { accent: true }));
   console.log(railLine("", { accent: true }));
+  console.log(railLine(`${padRight(amber("setup [--no-launch|--force|--json]"), 40)} ${soft("Install ELDO Chromium engine, fix Windows bridge & sync skills")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("start [url] [--mode ext|cdp]"), 40)} ${soft("Start ELDO browser visibly (auto-installs engine if missing)")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("stop [--json]"), 40)} ${soft("Stop running local ELDO browser daemon")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("patch [--json]"), 40)} ${soft("Apply Windows ext-mode UTF-16LE bridge & visible-spawn fixes")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 14 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 40)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("prompts [--browser|--studio|--ready]"), 40)} ${soft("Print copy-paste trigger prompts from SKILL.md")}`, { accent: true }));
@@ -727,6 +912,20 @@ function cmdHelp() {
 }
 
 switch (cmd) {
+  case "default":
+    if (isBareInvocation && !findInstalledEngine()) {
+      await cmdSetup();
+    } else {
+      patchConnectAiBrowser();
+      const eng = findInstalledEngine();
+      if (eng) writeBrowserLauncher({ enginePath: eng, cabBin: findCabRuntime()?.cabBin });
+      cmdList();
+    }
+    break;
+  case "setup": await cmdSetup(); break;
+  case "start": case "launch": await cmdStart(); break;
+  case "stop": await cmdStop(); break;
+  case "patch": cmdPatch(); break;
   case "list": cmdList(); break;
   case "info": cmdInfo(); break;
   case "prompts": cmdPrompts(); break;

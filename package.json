@@ -42,6 +42,10 @@
       "types": "./sdk/eldo-client.d.ts",
       "import": "./sdk/eldo-client.mjs"
     },
+    "./browser": {
+      "types": "./sdk/eldo-browser.d.ts",
+      "import": "./sdk/eldo-browser.mjs"
+    },
     "./registry": "./registry/employees.json"
   },
   "files": [

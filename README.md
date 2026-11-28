@@ -34,7 +34,12 @@
 <br />
 
 ```bash
+# All-in-one: installs ELDO Chromium engine (if missing), fixes Windows bridge, syncs agent skills
 npx sujin777/eldo
+
+# Explicit browser setup, launch & Windows bridge patch
+npx sujin777/eldo setup
+npx sujin777/eldo start
 ```
 
 <p align="center">

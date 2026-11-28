@@ -13,6 +13,12 @@ import {
   createEldoClient,
   resolveEldoHome,
 } from "../sdk/eldo-client.mjs";
+import {
+  unpackedExtensionId,
+  findInstalledEngine,
+  patchConnectAiBrowser,
+  writeBrowserLauncher,
+} from "../sdk/eldo-browser.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(ROOT, "bin", "eldo.mjs");
@@ -140,7 +146,7 @@ test("CLI doctor --json, download, skill --install --dir, and remove lifecycle w
   const tmpHome = makeTempDir("eldo-cli-home-");
   const tmpSkills = makeTempDir("eldo-cli-skills-");
   try {
-    const d = runCli(["doctor", "--json"], { ELDO_HOME: tmpHome });
+    const d = runCli(["doctor", "--json"], { ELDO_HOME: tmpHome, CONNECT_AI_HOME: tmpHome });
     assert.equal(d.status, 0, d.stderr);
     const parsed = JSON.parse(d.stdout);
     assert.equal(parsed.totalCatalogEmployees, 14);
@@ -378,5 +384,94 @@ test("SDK subscribe handles CRLF SSE frames, Last-Event-ID, and auto-reconnect c
   } finally {
     await mock.close();
     rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+test("eldo-browser unpackedExtensionId computes Chrome Windows UTF-16LE and Unix UTF-8 IDs accurately", () => {
+  // Exact Windows Chrome extension ID verified against live daemon.log
+  const winId = unpackedExtensionId("C:\\Users\\jin81\\.connect-ai\\browser\\bridge-ext", "win32");
+  assert.equal(winId, "epalncjkeoglheefpcmalonbigfohhaj");
+  // Lowercase drive letter normalizes to identical ID
+  const winLowerId = unpackedExtensionId("c:\\Users\\jin81\\.connect-ai\\browser\\bridge-ext", "win32");
+  assert.equal(winLowerId, "epalncjkeoglheefpcmalonbigfohhaj");
+  // Unix uses UTF-8
+  const unixId = unpackedExtensionId("C:\\Users\\jin81\\.connect-ai\\browser\\bridge-ext", "linux");
+  assert.equal(unixId, "obciggfnpkdogmchmolppnppcchlafbi");
+});
+
+test("eldo-browser patchConnectAiBrowser fixes Windows ext-mode bridge and visible spawn idempotently", () => {
+  const tmpConnectAi = makeTempDir("eldo-patch-");
+  try {
+    const libDir = join(tmpConnectAi, "connect-ai-browser", "0.5.3", "lib");
+    mkdirSync(libDir, { recursive: true });
+    const daemonFile = join(libDir, "daemon.mjs");
+    writeFileSync(
+      daemonFile,
+      [
+        'import { createHash } from "node:crypto";',
+        'export function unpackedExtensionId(dir) {',
+        '  return createHash("sha256").update(dir).digest("hex").slice(0, 32).replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));',
+        '}',
+        'chrome = spawn(exe, chromeArgs(config, { mode, extDir, themeExtDir, searchExtDir, startUrl }), { stdio: "ignore" });',
+      ].join("\n"),
+      "utf8",
+    );
+
+    const first = patchConnectAiBrowser({ connectAiHome: tmpConnectAi });
+    assert.equal(first.runtimesFound, 1);
+    assert.equal(first.patchedFiles.length, 1);
+    assert.deepEqual(first.patchedFiles[0].fixes, ["win32-utf16le-extension-id", "win32-visible-window-spawn"]);
+
+    const patchedSrc = readFileSync(daemonFile, "utf8");
+    assert.match(patchedSrc, /ELDO-WIN-FIX/);
+    assert.match(patchedSrc, /utf16le/);
+    assert.match(patchedSrc, /windowsHide: Boolean\(headless\)/);
+
+    // Second run is idempotent
+    const second = patchConnectAiBrowser({ connectAiHome: tmpConnectAi });
+    assert.equal(second.patchedFiles.length, 0);
+    assert.equal(second.alreadyPatched.length, 1);
+  } finally {
+    rmSync(tmpConnectAi, { recursive: true, force: true });
+  }
+});
+
+test("eldo-browser findInstalledEngine, writeBrowserLauncher, and CLI setup --no-launch --json work cleanly", () => {
+  const tmpHome = makeTempDir("eldo-browser-home-");
+  const tmpConnectAi = makeTempDir("eldo-browser-cai-");
+  try {
+    const fakeEngineDir = join(tmpHome, "engine", "eldo-engine-uc158", "chrome-win");
+    mkdirSync(fakeEngineDir, { recursive: true });
+    const fakeExe = join(fakeEngineDir, process.platform === "win32" ? "chrome.exe" : "chrome");
+    writeFileSync(fakeExe, "stub", "utf8");
+
+    if (process.platform === "win32") {
+      assert.equal(findInstalledEngine({ home: tmpHome, platform: "win32", arch: "x64" }), fakeExe);
+    }
+
+    const winLauncher = writeBrowserLauncher({ home: tmpHome, enginePath: fakeExe, platform: "win32" });
+    assert.ok(existsSync(winLauncher));
+    assert.match(readFileSync(winLauncher, "utf8"), /--user-data-dir=/);
+
+    // Test CLI patch --json and setup --no-launch --json (using pre-populated engine so no network call occurs)
+    const patchCli = runCli(["patch", "--json"], { CONNECT_AI_HOME: tmpConnectAi });
+    assert.equal(patchCli.status, 0, patchCli.stderr);
+    assert.equal(JSON.parse(patchCli.stdout).runtimesFound, 0);
+
+    if (process.platform === "win32") {
+      const setupCli = runCli(["setup", "--no-launch", "--skip-skill", "--json"], {
+        ELDO_HOME: tmpHome,
+        CONNECT_AI_HOME: tmpConnectAi,
+      });
+      assert.equal(setupCli.status, 0, setupCli.stderr);
+      const out = JSON.parse(setupCli.stdout);
+      assert.equal(out.ok, true);
+      assert.equal(out.engine.installed, true);
+      assert.equal(out.engine.downloaded, false);
+      assert.ok(existsSync(out.launcherPath));
+    }
+  } finally {
+    rmSync(tmpHome, { recursive: true, force: true });
+    rmSync(tmpConnectAi, { recursive: true, force: true });
   }
 });

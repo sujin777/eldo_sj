@@ -34,7 +34,12 @@
 <br />
 
 ```bash
+# 올인원 설치: 별도 .exe 설치 없이 ELDO 브라우저 엔진 자동 설치 + Windows 브리지 패치 + 에이전트 스킬 동기화
 npx sujin777/eldo
+
+# 브라우저 엔진 설치 · 실행 · 패치 명령어
+npx sujin777/eldo setup
+npx sujin777/eldo start
 ```
 
 <p align="center">
