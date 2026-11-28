@@ -51,7 +51,7 @@ By default, `setup` performs a **clean remove-and-reinstall** of disposable brow
 2. Prepares your isolated profile (`~/.connect-ai/browser/profile`) and Personal AI Assistant workspace (`~/.connect-ai/assistant`)
 3. Applies the **Windows `ext`-mode UTF-16LE bridge patch** (fixes `CAB_NO_BRIDGE`) and **visible window spawn patch**
 4. Syncs the `eldo-browser` skill to all detected AI agents (Claude Code, Antigravity, Codex, Cursor, `.agents`)
-5. Generates a one-click desktop launcher (`~/.connect-ai/browser/Launch-ELDO.cmd` / `launch-eldo.sh`) and starts ELDO
+5. Automatically creates a **Desktop shortcut** (`ELDO Browser.lnk` / `.command` / `.desktop`) and launcher (`~/.connect-ai/browser/Launch-ELDO.cmd` / `launch-eldo.sh`) and starts ELDO (pass `--no-shortcut` to skip)
 
 ### 2. Optional: Global CLI Install (`eldo` command)
 

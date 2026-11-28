@@ -327,6 +327,91 @@ export function writeBrowserLauncher({ home, enginePath, cabBin, platform = proc
   return launcherPath;
 }
 
+/** Resolve the user's actual Desktop directory (handles Windows OneDrive Desktop redirection). */
+export function resolveDesktopDir({ desktopDir, platform = process.platform } = {}) {
+  if (desktopDir) return desktopDir;
+  if (process.env.ELDO_DESKTOP_DIR) return process.env.ELDO_DESKTOP_DIR;
+  if (platform === "win32") {
+    const r = spawnSync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
+      { encoding: "utf8", timeout: 5000 },
+    );
+    const out = (r.stdout || "").trim();
+    if (out && existsSync(out)) return out;
+  }
+  return join(homedir(), "Desktop");
+}
+
+/**
+ * Create a direct one-click Desktop shortcut for ELDO Browser during setup:
+ * - Windows: `ELDO Browser.lnk` via WScript.Shell (minimized cmd flash, ELDO browser icon)
+ * - macOS:   `ELDO Browser.command` (executable)
+ * - Linux:   `ELDO-Browser.desktop` (XDG Desktop Entry)
+ */
+export function createDesktopShortcut({
+  home,
+  launcherPath,
+  enginePath = null,
+  desktopDir = null,
+  name = "ELDO Browser",
+  platform = process.platform,
+} = {}) {
+  const dir = resolveEldoHome(home);
+  const targetDesktop = resolveDesktopDir({ desktopDir, platform });
+  if (!existsSync(targetDesktop)) {
+    mkdirSync(targetDesktop, { recursive: true });
+  }
+
+  if (platform === "win32") {
+    const lnkPath = join(targetDesktop, `${name}.lnk`);
+    const esc = (s) => String(s || "").replace(/'/g, "''");
+    const iconLoc = enginePath && existsSync(enginePath) ? `${enginePath},0` : `${launcherPath},0`;
+    const ps = [
+      "$ws = New-Object -ComObject WScript.Shell;",
+      `$s = $ws.CreateShortcut('${esc(lnkPath)}');`,
+      `$s.TargetPath = '${esc(launcherPath)}';`,
+      `$s.WorkingDirectory = '${esc(dir)}';`,
+      "$s.WindowStyle = 7;",
+      `$s.Description = 'ELDO Browser — AI Agent Browser & Personal Assistant';`,
+      `$s.IconLocation = '${esc(iconLoc)}';`,
+      "$s.Save();",
+    ].join(" ");
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 10000 });
+    if (r.status === 0 && existsSync(lnkPath)) {
+      return { created: true, path: lnkPath, desktopDir: targetDesktop, platform };
+    }
+    // Fallback: write a lightweight .cmd directly on Desktop if COM shortcut fails
+    const fallbackCmd = join(targetDesktop, `${name}.cmd`);
+    writeFileSync(fallbackCmd, `@echo off\r\ncall "${launcherPath}" %*\r\n`, "utf8");
+    return { created: true, path: fallbackCmd, desktopDir: targetDesktop, platform, fallback: true };
+  }
+
+  if (platform === "darwin") {
+    const cmdPath = join(targetDesktop, `${name}.command`);
+    writeFileSync(cmdPath, `#!/usr/bin/env bash\nexec "${launcherPath}" "$@"\n`, "utf8");
+    try { chmodSync(cmdPath, 0o755); } catch {}
+    return { created: true, path: cmdPath, desktopDir: targetDesktop, platform };
+  }
+
+  const desktopFile = join(targetDesktop, `${name.replace(/\s+/g, "-")}.desktop`);
+  writeFileSync(
+    desktopFile,
+    [
+      "[Desktop Entry]",
+      "Type=Application",
+      `Name=${name}`,
+      "Comment=ELDO Browser — AI Agent Browser & Personal Assistant",
+      `Exec="${launcherPath}"`,
+      "Terminal=false",
+      "Categories=Network;WebBrowser;",
+    ].join("\n") + "\n",
+    "utf8",
+  );
+  try { chmodSync(desktopFile, 0o755); } catch {}
+  return { created: true, path: desktopFile, desktopDir: targetDesktop, platform };
+}
+
 async function downloadFile(url, destPath, { silent = false } = {}) {
   const curlBin = process.platform === "win32" ? "curl.exe" : "curl";
   const r = spawnSync(curlBin, ["-fSL", "--retry", "2", url, "-o", destPath], {

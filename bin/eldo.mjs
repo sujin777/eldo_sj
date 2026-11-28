@@ -31,6 +31,7 @@ import {
   patchConnectAiBrowser,
   ensureBrowserEngine,
   writeBrowserLauncher,
+  createDesktopShortcut,
   startBrowser,
   stopBrowser,
 } from "../sdk/eldo-browser.mjs";
@@ -227,7 +228,7 @@ function isSkillInstalled(empOrName, dirs) {
 function runNpx(npxArgs) {
   if (process.platform === "win32") {
     const comspec = process.env.ComSpec || "cmd.exe";
-    return spawnSync(comspec, ["/d", "/s", "/c", "npx.cmd", "--yes", ...npxArgs], {
+    return spawnSync(comspec, ["/d", "/s", "/c", "npx", "--yes", ...npxArgs], {
       stdio: "inherit",
       windowsHide: false,
     });
@@ -795,7 +796,19 @@ async function cmdSetup() {
   const runtime = findCabRuntime();
   const launcherPath = writeBrowserLauncher({ enginePath: engine.enginePath, cabBin: runtime?.cabBin });
   if (!json) {
-    console.log(railLine(`${ok("✓")} Desktop Launcher: ${white(launcherPath)}`, { accent: true }));
+    console.log(railLine(`${ok("✓")} Launcher Script: ${white(launcherPath)}`, { accent: true }));
+  }
+
+  let desktopShortcut = null;
+  if (!hasFlag("--no-shortcut")) {
+    try {
+      desktopShortcut = createDesktopShortcut({ launcherPath, enginePath: engine.enginePath });
+      if (!json && desktopShortcut?.created) {
+        console.log(railLine(`${ok("✓")} Desktop Shortcut: ${bold(goldHi(desktopShortcut.path))}`, { accent: true }));
+      }
+    } catch (err) {
+      desktopShortcut = { created: false, error: err?.message || String(err) };
+    }
   }
 
   let launch = null;
@@ -822,7 +835,7 @@ async function cmdSetup() {
   }
 
   if (json) {
-    console.log(JSON.stringify({ ok: true, engine, assistant: { dir: assistantWs.dir, created: assistantWs.created }, patch, skills, launcherPath, launch }, null, 2));
+    console.log(JSON.stringify({ ok: true, engine, assistant: { dir: assistantWs.dir, created: assistantWs.created }, patch, skills, launcherPath, desktopShortcut, launch }, null, 2));
   } else {
     console.log("");
   }

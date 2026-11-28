@@ -51,7 +51,7 @@ npx sujin777/eldo_sj
 2. 전용 격리 프로필(`~/.connect-ai/browser/profile`) 및 개인 AI 비서 워크스페이스(`~/.connect-ai/assistant`) 자동 준비
 3. **Windows `ext` 모드 UTF-16LE 브리지 패치**(`CAB_NO_BRIDGE` 오류 해결) 및 **창 표시(`windowsHide: false`) 패치** 자동 적용
 4. 감지된 AI 코딩 에이전트(Claude Code, Antigravity, Codex, Cursor, `.agents`)에 `eldo-browser` 스킬 일괄 동기화
-5. 바탕화면/터미널 원클릭 실행 런처(`~/.connect-ai/browser/Launch-ELDO.cmd` / `launch-eldo.sh`) 자동 생성 및 브라우저 실행
+5. **바탕화면 바로가기(`ELDO Browser.lnk` / `.command` / `.desktop`)** 및 런처(`~/.connect-ai/browser/Launch-ELDO.cmd`) 자동 생성 후 브라우저 실행 (`--no-shortcut`으로 생략 가능)
 
 ### 2. 선택: 전역 CLI 설치 (`eldo` 명령어로 짧게 사용)
 

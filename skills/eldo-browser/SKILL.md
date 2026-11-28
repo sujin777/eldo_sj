@@ -1,21 +1,28 @@
 ---
 name: eldo-browser
-description: ELDO — The Browser for AI Agents (by CONNECT AI LAB, https://eldobrowser.com). Use when an AI agent needs to work inside real logged-in web apps (Hometax, YouTube Studio, Naver Blog, Threads, X, Instagram, SaaS dashboards) while keeping the human's tabs untouched. One login in the human window; isolated gold-framed agent spaces with human-in-the-loop hand-off for 2FA, CAPTCHA, and payments.
+description: ELDO (`sujin777/eldo_sj`) — The Browser for AI Agents & Personal AI Assistant. Use when an AI agent needs to work inside real logged-in web apps (Hometax, YouTube Studio, Naver Blog, Threads, X, Instagram, SaaS dashboards) while keeping the human's tabs untouched, check Google/service auth status, import Chrome bookmarks, manage multi-account profiles, or control ELDO via smartphone Mobile PWA.
 ---
 
-# ELDO — The Browser for AI Agents
+# ELDO (`eldo_sj`) — The Browser for AI Agents & Personal Assistant
 
 One browser for AI-native & autonomous companies. The human signs in once inside their normal Gallery White window. Each AI agent operates inside its own gold-framed task space (`AI Agents Working`), sharing authenticated sessions without ever touching the human's tabs.
 
-## Setup (Once)
+## Setup (All-in-One Clean Reinstall · Preserves Personal Data)
 
-1. Download **ELDO** for macOS (Apple Notarized `.dmg`) or Windows (`.exe`) at **https://eldobrowser.com**.
-2. Open ELDO once — it installs its isolated Chromium engine and registers the local browser skill automatically.
-3. Hire any of the **14 open-source AI employees** with:
-   ```bash
-   eldo list
-   eldo probe --json
-   ```
+```bash
+npx sujin777/eldo_sj            # First run auto-installs ELDO Chromium engine, Desktop shortcut, Windows fixes & skills
+npx sujin777/eldo_sj setup      # Clean reinstall engine/caches while strictly preserving profiles, cookies, bookmarks & memory
+npx sujin777/eldo_sj start      # Start ELDO browser (ext mode with Windows UTF-16LE bridge + 9oo91e.qjz9zk -> google.com fix)
+npx sujin777/eldo_sj probe --json
+```
+
+## Key CLI Commands for Agents & Users
+
+- **Browser & Diagnostics**: `eldo start [url] [--mobile]`, `eldo stop`, `eldo doctor [--json]`, `eldo probe [--json]`, `eldo patch`
+- **Auth & Google Account**: `eldo auth status [--json]`, `eldo google --refresh [--json]`, `eldo login <youtube|naver|google|...>`
+- **Profiles & Chrome Bookmarks**: `eldo profile list|create|use|delete`, `eldo import list`, `eldo import bookmarks --browser chrome --all-profiles`
+- **Personal AI Assistant & Smartphone PWA**: `eldo assistant init|chat|memory|plugins|schedule`, `eldo mobile --port 8765`
+- **14 AI Employees**: `eldo list`, `eldo hire --team solo-founder --dry-run`, `eldo update`, `eldo remove`
 
 ## Core Principles
 

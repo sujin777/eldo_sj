@@ -58,6 +58,24 @@ export function patchConnectAiBrowser(opts?: { connectAiHome?: string }): PatchR
 export function ensureBrowserProfile(opts?: { home?: string }): { home: string; profileDir: string; configFile: string };
 export function stopEngineProcesses(opts?: { home?: string }): { stopped: number };
 export function cleanBrowserRuntime(opts?: { home?: string; includeEngine?: boolean }): CleanRuntimeReport;
+export interface DesktopShortcutResult {
+  created: boolean;
+  path: string;
+  desktopDir: string;
+  platform: string;
+  fallback?: boolean;
+}
+
+export function resolveDesktopDir(opts?: { desktopDir?: string; platform?: string }): string;
+export function createDesktopShortcut(opts: {
+  home?: string;
+  launcherPath: string;
+  enginePath?: string | null;
+  desktopDir?: string | null;
+  name?: string;
+  platform?: string;
+}): DesktopShortcutResult;
+export function installGoogleFixExtension(opts?: { home?: string }): { installed: boolean; path: string | null };
 export function writeBrowserLauncher(opts: {
   home?: string;
   enginePath: string;

@@ -19,6 +19,7 @@ import {
   installGoogleFixExtension,
   patchConnectAiBrowser,
   writeBrowserLauncher,
+  createDesktopShortcut,
   cleanBrowserRuntime,
 } from "../sdk/eldo-browser.mjs";
 import {
@@ -111,6 +112,8 @@ test("registry has 7 browser-powered + 7 studio AI employees, 2 companions, veri
   const hq = REG.employees.find((e) => e.id === "hq");
   assert.equal(hq.skillName, "aihq-employee");
   assert.ok(hq.skillAliases.includes("aihq-employee"));
+  const three = REG.employees.find((e) => e.id === "three");
+  assert.deepEqual(three.install, ["npx", "github:wonseokjung/connect-ai-three", "install"]);
 
   const ids = new Set();
   for (const e of REG.employees) {
@@ -483,16 +486,24 @@ test("eldo-browser findInstalledEngine, writeBrowserLauncher, and CLI setup --no
     assert.equal(JSON.parse(patchCli.stdout).runtimesFound, 0);
 
     if (process.platform === "win32") {
-      const setupCli = runCli(["setup", "--keep-engine", "--no-launch", "--skip-skill", "--json"], {
-        ELDO_HOME: tmpHome,
-        CONNECT_AI_HOME: tmpConnectAi,
-      });
-      assert.equal(setupCli.status, 0, setupCli.stderr);
-      const out = JSON.parse(setupCli.stdout);
-      assert.equal(out.ok, true);
-      assert.equal(out.engine.installed, true);
-      assert.equal(out.engine.downloaded, false);
-      assert.ok(existsSync(out.launcherPath));
+      const tmpDesktop = makeTempDir("eldo-test-desktop-");
+      try {
+        const setupCli = runCli(["setup", "--keep-engine", "--no-launch", "--skip-skill", "--json"], {
+          ELDO_HOME: tmpHome,
+          CONNECT_AI_HOME: tmpConnectAi,
+          ELDO_DESKTOP_DIR: tmpDesktop,
+        });
+        assert.equal(setupCli.status, 0, setupCli.stderr);
+        const out = JSON.parse(setupCli.stdout);
+        assert.equal(out.ok, true);
+        assert.equal(out.engine.installed, true);
+        assert.equal(out.engine.downloaded, false);
+        assert.ok(existsSync(out.launcherPath));
+        assert.equal(out.desktopShortcut?.created, true);
+        assert.ok(existsSync(out.desktopShortcut.path));
+      } finally {
+        rmSync(tmpDesktop, { recursive: true, force: true });
+      }
     }
   } finally {
     rmSync(tmpHome, { recursive: true, force: true });
