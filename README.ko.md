@@ -37,15 +37,18 @@
 
 > **필수 환경: Node.js 20 이상** — 별도의 `.exe` / `.dmg` 설치 파일을 수동 다운로드할 필요 없이 명령어 한 줄로 ELDO 브라우저 엔진 설치, Windows 브리지/창 표시 패치, AI 에이전트 스킬 동기화까지 자동으로 완료됩니다.
 
-### 1. 한 줄 올인원 설치
+### 1. 한 줄 올인원 설치 (기본: 삭제 후 클린 재설치 · 개인정보 100% 보존)
 
 ```bash
 npx sujin777/eldo
 ```
 
-ELDO 브라우저 엔진이 없는 환경에서 처음 실행하면 자동으로 `setup`이 수행됩니다:
+`npx sujin777/eldo setup` 실행 시 **기본으로 기존 프로그램/엔진/확장 캐시를 삭제한 뒤 깔끔하게 재설치**하며, **사용자의 개인정보는 절대 삭제하지 않고 100% 보존**합니다:
+- **삭제 후 새로 설치되는 항목**: `engine/`(Chromium 엔진), `bridge-ext/`, `theme-ext/`, `search-ext/`, 런처 스크립트 (`--keep-engine` 옵션으로 엔진 재다운로드 생략 가능)
+- **항상 보존되는 개인정보**: `profile/`(로그인 쿠키·즐겨찾기·방문기록), `profiles/`(멀티 계정 프로필), `config.json`, `auth-state.json`, `routines.json`, `~/.connect-ai/assistant/`(`USER.md`, `SOUL.md`, `MEMORY.md`, 대화 기록, 커스텀 플러그인)
+
 1. 코덱 포함 **ELDO Chromium 엔진**(Windows x64/arm64, macOS arm64/x64)을 `~/.connect-ai/browser/engine`에 자동 다운로드 및 설치
-2. 전용 격리 프로필(`~/.connect-ai/browser/profile`) 및 기본 설정 파일 자동 생성
+2. 전용 격리 프로필(`~/.connect-ai/browser/profile`) 및 개인 AI 비서 워크스페이스(`~/.connect-ai/assistant`) 자동 준비
 3. **Windows `ext` 모드 UTF-16LE 브리지 패치**(`CAB_NO_BRIDGE` 오류 해결) 및 **창 표시(`windowsHide: false`) 패치** 자동 적용
 4. 감지된 AI 코딩 에이전트(Claude Code, Antigravity, Codex, Cursor, `.agents`)에 `eldo-browser` 스킬 일괄 동기화
 5. 바탕화면/터미널 원클릭 실행 런처(`~/.connect-ai/browser/Launch-ELDO.cmd` / `launch-eldo.sh`) 자동 생성 및 브라우저 실행
@@ -123,6 +126,11 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
 | 처음 설치할 때 (브라우저 + AI 연결 한 번에) | `npx sujin777/eldo` |
 | ELDO 브라우저 켜기 | `npx sujin777/eldo start` |
 | 원하는 주소로 ELDO 브라우저 바로 열기 | `npx sujin777/eldo start "https://www.youtube.com"` |
+| 유튜브·네이버·구글 로그인 페이지 바로 열기 | `npx sujin777/eldo login youtube` |
+| 지금 어떤 사이트에 로그인됐는지 확인하기 | `npx sujin777/eldo auth status` |
+| 크롬 즐겨찾기(북마크) 모두 ELDO로 가져오기 | `npx sujin777/eldo import bookmarks --browser chrome --all-profiles` |
+| 내 PC에 설치된 브라우저·북마크 목록 보기 | `npx sujin777/eldo import list` |
+| 회사/개인 계정 프로필 따로 만들기·바꾸기 | `npx sujin777/eldo profile create work` · `profile use work` |
 | ELDO 브라우저 끄기 | `npx sujin777/eldo stop` |
 | 잘 설치됐는지 건강 검진하기 | `npx sujin777/eldo doctor` |
 | AI 직원들 목록 구경하기 | `npx sujin777/eldo list` |
@@ -135,6 +143,78 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
   안전하게 지키려고 멈춘 거예요. 열린 ELDO 창에서 직접 로그인한 뒤 AI에게 **"로그인 완료!"**라고 말하면 이어서 일해요.
 - **Q. 제대로 연결됐는지 어떻게 알아요?**  
   `npx sujin777/eldo doctor`를 입력했을 때 `Browser Engine`, `ELDO Browser (bridge=true)`에 초록 체크(`✓`)가 뜨면 완벽하게 준비된 거예요!
+
+<br />
+
+## 확장형 개인 AI 비서 & 스마트폰 원격 활용 (nanobot 아키텍처 기반)
+
+[`HKUDS/nanobot`](https://github.com/HKUDS/nanobot)의 경량·확장형 설계를 반영해 **내 PC 안에서 24시간 일하는 개인 AI 비서**와 **스마트폰 원격 제어(Mobile PWA)**를 기본 내장했습니다.
+
+### 1. 개인 AI 비서 워크스페이스 (`~/.connect-ai/assistant/`, 재설치 시 보존)
+- **`SOUL.md`**: 비서의 성격과 행동 원칙
+- **`USER.md`**: 내 호칭·언어·선호 스타일
+- **`MEMORY.md`**: 장기 기억 (대화로 `"기억해: ..."`라고 말하면 자동 누적)
+- **`HEARTBEAT.md` / `schedules.json`**: 주기적 점검 체크리스트 및 예약 작업
+- **`sessions/*.jsonl`**: 토픽별 대화 기록
+- **`plugins/*.mjs`**: `.mjs` 파일 하나만 넣으면 자동으로 새 도구가 추가되는 **드롭인 확장 플러그인**
+
+```bash
+# 개인 AI 비서 초기화 및 대화 (API 키 없이도 offline 로컬 도구 모드로 바로 작동!)
+npx sujin777/eldo assistant init
+npx sujin777/eldo assistant chat "브라우저 상태 확인해 줘"
+npx sujin777/eldo assistant chat "북마크에서 유튜브 찾아줘"
+npx sujin777/eldo assistant memory add "매일 아침 9시 유튜브 댓글 확인"
+npx sujin777/eldo assistant plugins
+
+# 자유 대화(LLM) 연결 — Ollama(무료 로컬) · OpenAI · OpenRouter 자유 교체
+npx sujin777/eldo assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
+```
+
+#### 나만의 확장 플러그인 만들기 (10줄)
+`~/.connect-ai/assistant/plugins/my-tool.mjs` 파일을 만들면 별도 설정 없이 즉시 인식됩니다:
+```js
+export default {
+  name: "today_brief",
+  description: "오늘 날짜와 메모를 반환합니다.",
+  async run({ name = "대표님" } = {}) {
+    return { greeting: `안녕하세요 ${name}, 오늘도 화이팅!`, date: new Date().toISOString() };
+  },
+};
+```
+
+### 2. 스마트폰에서 ELDO 브라우저 & AI 비서 사용하기 (Mobile PWA)
+```bash
+# 스마트폰 원격 서버 시작 (같은 Wi-Fi 스마트폰 주소 + 6자리 PIN 자동 출력)
+npx sujin777/eldo mobile --port 8765
+# PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat 실행!
+```
+1. 터미널에 출력된 **`Phone (Wi-Fi)` 주소**를 스마트폰 브라우저(Safari / Chrome)에서 엽니다.
+2. 화면에 표시된 **6자리 PIN**으로 안전하게 페어링합니다 (무단 기기 접근 차단).
+3. iPhone Safari / Android Chrome의 **'홈 화면에 추가'**를 누르면 스마트폰 앱처럼 쓸 수 있습니다!
+   - **💬 AI 비서**: 스마트폰에서 토픽별 채팅·기억 저장·플러그인 실행
+   - **🌐 브라우저**: PC ELDO에서 URL 열기(데스크톱/모바일 화면 선택), 가져온 크롬 북마크 검색·원터치 열기, 로그인 상태 확인, 멀티 프로필 전환
+   - **✅ 승인**: 로그인·2FA·결제 승인 요청을 스마트폰에서 원터치 승인/거절
+4. PC에서도 모바일 전용 화면(인스타그램·쓰레드·모바일 네이버 등)으로 열고 싶을 때:
+   ```bash
+   npx sujin777/eldo start "https://m.youtube.com" --mobile
+   ```
+
+### 3. 서비스 로그인 · 멀티 계정 프로필 · 크롬 즐겨찾기 가져오기
+```bash
+# 1단계: 서비스별 로그인 상태 확인 & 원클릭 로그인 열기 (비밀번호는 직접 입력)
+npx sujin777/eldo auth status
+npx sujin777/eldo login youtube
+npx sujin777/eldo login naver
+
+# 2단계: 회사/개인 멀티 계정 프로필 분리
+npx sujin777/eldo profile create work --desc "회사 계정"
+npx sujin777/eldo profile use work
+npx sujin777/eldo profile list
+
+# 크롬(또는 Edge/Brave)의 모든 즐겨찾기를 ELDO로 안전하게 가져오기 (기존 북마크 자동 백업 + 중복 제거)
+npx sujin777/eldo import list
+npx sujin777/eldo import bookmarks --browser chrome --all-profiles
+```
 
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14명의 오픈소스 AI 직원" width="100%" />

@@ -312,15 +312,90 @@ async function downloadFile(url, destPath, { silent = false } = {}) {
   writeFileSync(destPath, buf);
 }
 
+/** Personal data paths that MUST ALWAYS be preserved during clean reinstall. */
+export const PRESERVED_PERSONAL_ENTRIES = [
+  "profile",
+  "profiles",
+  "profiles.json",
+  "config.json",
+  "auth-state.json",
+  "services.json",
+  "routines.json",
+  "approvals.json",
+];
+
+/** Disposable program/runtime cache paths removed before clean reinstall. */
+export const CLEANABLE_RUNTIME_ENTRIES = [
+  "bridge-ext",
+  "theme-ext",
+  "search-ext",
+  ".bridge-sw-ver",
+  "Launch-ELDO.cmd",
+  "launch-eldo.sh",
+];
+
+/**
+ * Remove disposable browser runtime/cache files (and optionally `engine/`) before reinstalling,
+ * while strictly preserving all personal data (profiles, cookies, bookmarks, logins, routines, settings).
+ */
+export function cleanBrowserRuntime({ home, includeEngine = true } = {}) {
+  const dir = resolveEldoHome(home);
+  const removed = [];
+  const preserved = [];
+
+  if (!existsSync(dir)) {
+    return { home: dir, removed, preserved };
+  }
+
+  for (const name of PRESERVED_PERSONAL_ENTRIES) {
+    const full = join(dir, name);
+    if (existsSync(full)) preserved.push(name);
+  }
+
+  const targets = includeEngine ? ["engine", ...CLEANABLE_RUNTIME_ENTRIES] : [...CLEANABLE_RUNTIME_ENTRIES];
+  for (const name of targets) {
+    const full = join(dir, name);
+    if (existsSync(full)) {
+      rmSync(full, { recursive: true, force: true });
+      removed.push(name);
+    }
+  }
+
+  return { home: dir, removed, preserved };
+}
+
 /**
  * Download and install the codec-complete ELDO Chromium engine directly via CLI
  * (no manual .exe / .dmg double-click required).
+ *
+ * By default (`cleanReinstall: true`), stops running ELDO and cleanly removes old engine/extension
+ * artifacts before reinstalling while strictly preserving all personal profiles, cookies, bookmarks,
+ * and assistant memory.
  */
-export async function ensureBrowserEngine({ home, force = false, silent = false, onProgress = null } = {}) {
+export async function ensureBrowserEngine({
+  home,
+  connectAiHome,
+  force = false,
+  cleanReinstall = true,
+  keepEngine = false,
+  silent = false,
+  onProgress = null,
+} = {}) {
   const { home: dir } = ensureBrowserProfile({ home });
-  const existing = !force ? findInstalledEngine({ home: dir }) : null;
-  if (existing) {
-    return { installed: true, downloaded: false, enginePath: existing, home: dir };
+  const existing = findInstalledEngine({ home: dir });
+  let cleaned = null;
+
+  const shouldReinstall = force || (cleanReinstall && !keepEngine);
+  if (existing && !shouldReinstall) {
+    cleaned = cleanBrowserRuntime({ home: dir, includeEngine: false });
+    return { installed: true, downloaded: false, cleanReinstalled: false, cleaned, enginePath: existing, home: dir };
+  }
+
+  if (shouldReinstall && existing) {
+    await stopBrowser({ home: dir, connectAiHome }).catch(() => {});
+    cleaned = cleanBrowserRuntime({ home: dir, includeEngine: true });
+  } else {
+    cleaned = cleanBrowserRuntime({ home: dir, includeEngine: false });
   }
 
   const target = currentEngineTarget();
@@ -398,7 +473,15 @@ export async function ensureBrowserEngine({ home, force = false, silent = false,
     renameSync(stageDir, destDir);
     const enginePath = findInstalledEngine({ home: dir });
     if (!enginePath) throw new Error(`Engine extracted to ${destDir}, but executable was not found`);
-    return { installed: true, downloaded: true, enginePath, home: dir, target: target.label };
+    return {
+      installed: true,
+      downloaded: true,
+      cleanReinstalled: Boolean(cleaned?.removed?.includes("engine")),
+      cleaned,
+      enginePath,
+      home: dir,
+      target: target.label,
+    };
   } catch (err) {
     rmSync(stageDir, { recursive: true, force: true });
     throw err;
@@ -429,13 +512,14 @@ export async function startBrowser({
   connectAiHome,
   mode = "ext",
   url = null,
+  mobile = false,
   silent = false,
   autoInstall = true,
 } = {}) {
   const dir = resolveEldoHome(home);
   let enginePath = findInstalledEngine({ home: dir });
   if (!enginePath && autoInstall) {
-    const res = await ensureBrowserEngine({ home: dir, silent });
+    const res = await ensureBrowserEngine({ home: dir, connectAiHome, cleanReinstall: true, silent });
     enginePath = res.enginePath;
   }
   if (!enginePath) {
@@ -445,6 +529,38 @@ export async function startBrowser({
   const patch = patchConnectAiBrowser({ connectAiHome });
   const runtime = findCabRuntime({ connectAiHome });
   const launcherPath = writeBrowserLauncher({ home: dir, enginePath, cabBin: runtime?.cabBin });
+
+  // Mobile viewport mode launches a dedicated smartphone-sized window (390x844) sharing ELDO's profile
+  if (mobile) {
+    const { profileDir } = ensureBrowserProfile({ home: dir });
+    const mobileArgs = [
+      `--user-data-dir=${profileDir}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--window-size=412,915",
+      "--user-agent=Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+      "--new-window",
+      url || "https://m.youtube.com",
+    ];
+    const child = spawn(enginePath, mobileArgs, {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false,
+    });
+    child.unref();
+    await new Promise((res) => setTimeout(res, 1200));
+    return {
+      started: true,
+      alreadyRunning: false,
+      driver: "mobile-viewport",
+      mobile: true,
+      pid: child.pid,
+      enginePath,
+      patch,
+      launcherPath,
+      visibility: checkWindowsVisibility(child.pid),
+    };
+  }
 
   const already = await probeEldo({ home: dir, timeout: 1500 });
   if (already.reachable) {

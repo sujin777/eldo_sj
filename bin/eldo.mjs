@@ -33,6 +33,29 @@ import {
   startBrowser,
   stopBrowser,
 } from "../sdk/eldo-browser.mjs";
+import {
+  listServices,
+  checkAuthStatus,
+  loginService,
+  listProfiles,
+  createProfile,
+  useProfile,
+  deleteProfile,
+  discoverLocalBrowsers,
+  importBookmarks,
+} from "../sdk/eldo-auth.mjs";
+import {
+  ensureAssistantWorkspace,
+  loadAssistantConfig,
+  saveAssistantConfig,
+  appendMemory,
+  searchMemory,
+  listSchedules,
+  addSchedule,
+  loadAssistantTools,
+  runAssistantTurn,
+} from "../sdk/eldo-assistant.mjs";
+import { startMobileServer } from "../sdk/eldo-mobile.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -152,7 +175,11 @@ const flagVal = (name) => {
   return i >= 0 && rest[i + 1] && !rest[i + 1].startsWith("-") ? rest[i + 1] : null;
 };
 
-const VALUE_FLAGS = new Set(["--team", "--dir", "--agent", "--ref", "--timeout", "--mode", "--url"]);
+const VALUE_FLAGS = new Set([
+  "--team", "--dir", "--agent", "--ref", "--timeout", "--mode", "--url",
+  "--profile", "--browser", "--source-profile", "--folder", "--desc", "--description",
+  "--topic", "--port", "--host", "--provider", "--model", "--base-url", "--cron", "--title", "--tag",
+]);
 
 function detectAgentDirs(env = process.env, home = homedir()) {
   const claude = env.CLAUDE_CONFIG_DIR || join(home, ".claude");
@@ -708,21 +735,40 @@ function installEldoSkillsInternal() {
 async function cmdSetup() {
   const json = hasFlag("--json");
   const force = hasFlag("--force");
+  const keepEngine = hasFlag("--keep-engine") || hasFlag("--no-clean");
   const noLaunch = hasFlag("--no-launch");
   const mode = flagVal("--mode") || "ext";
 
   if (!json) {
     header();
-    console.log(sectionHeader("ELDO ALL-IN-ONE BROWSER SETUP", { accent: true }));
+    console.log(sectionHeader("ELDO ALL-IN-ONE CLEAN SETUP (PERSONAL DATA PRESERVED)", { accent: true }));
   }
 
   const engine = await ensureBrowserEngine({
     force,
+    cleanReinstall: !keepEngine,
+    keepEngine,
     silent: json,
     onProgress: json ? null : (msg) => console.log(railLine(`${gold("→")} ${soft(msg)}`, { accent: true })),
   });
   if (!json) {
-    console.log(railLine(`${ok("✓")} Browser Engine: ${white(engine.enginePath)} ${dim(engine.downloaded ? "(installed)" : "(ready)")}`, { accent: true }));
+    const modeLabel = engine.cleanReinstalled
+      ? "(clean reinstalled)"
+      : engine.downloaded
+        ? "(installed)"
+        : "(ready · --keep-engine)";
+    console.log(railLine(`${ok("✓")} Browser Engine: ${white(engine.enginePath)} ${dim(modeLabel)}`, { accent: true }));
+    if (engine.cleaned?.preserved?.length) {
+      console.log(railLine(`${ok("✓")} Personal Data Preserved: ${ok(engine.cleaned.preserved.join(", "))}`, { accent: true }));
+    }
+    if (engine.cleaned?.removed?.length) {
+      console.log(railLine(`${ok("✓")} Clean Reset Removed: ${dim(engine.cleaned.removed.join(", "))}`, { accent: true }));
+    }
+  }
+
+  const assistantWs = ensureAssistantWorkspace();
+  if (!json) {
+    console.log(railLine(`${ok("✓")} Personal AI Assistant: ${white(assistantWs.dir)} ${dim("(SOUL.md · USER.md · MEMORY.md · plugins/)")}`, { accent: true }));
   }
 
   const patch = patchConnectAiBrowser();
@@ -747,7 +793,7 @@ async function cmdSetup() {
   let launch = null;
   if (!noLaunch) {
     try {
-      launch = await startBrowser({ mode, url: flagVal("--url"), silent: json, autoInstall: false });
+      launch = await startBrowser({ mode, url: flagVal("--url"), mobile: hasFlag("--mobile"), silent: json, autoInstall: false });
       if (!json) {
         const bText = launch.driver === "cab"
           ? `running (${mode} mode${mode === "ext" ? `, bridge=${launch.bridgeConnected}` : ""}, ${launch.probe?.baseUrl || ""})`
@@ -768,7 +814,7 @@ async function cmdSetup() {
   }
 
   if (json) {
-    console.log(JSON.stringify({ ok: true, engine, patch, skills, launcherPath, launch }, null, 2));
+    console.log(JSON.stringify({ ok: true, engine, assistant: { dir: assistantWs.dir, created: assistantWs.created }, patch, skills, launcherPath, launch }, null, 2));
   } else {
     console.log("");
   }
@@ -777,9 +823,10 @@ async function cmdSetup() {
 async function cmdStart() {
   const json = hasFlag("--json");
   const mode = flagVal("--mode") || "ext";
+  const mobile = hasFlag("--mobile");
   const positionalUrl = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const url = flagVal("--url") || positionalUrl || null;
-  const res = await startBrowser({ mode, url, silent: json, autoInstall: true });
+  const res = await startBrowser({ mode, url, mobile, silent: json, autoInstall: true });
 
   if (json) {
     console.log(JSON.stringify(res, null, 2));
@@ -831,6 +878,378 @@ function cmdPatch() {
     }
   }
   console.log("");
+}
+
+async function cmdLogin() {
+  const target = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  if (!target) {
+    const services = listServices();
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify({ services }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader("ELDO SERVICE LOGIN (HUMAN-IN-THE-LOOP)", { accent: true }));
+    console.log(railLine(soft("Choose a service to open its login page in ELDO (passwords stay strictly with you):"), { accent: true }));
+    console.log(railLine("", { accent: true }));
+    for (const s of services) {
+      console.log(railLine(`${gold("◆")} ${padRight(bold(goldHi(s.id)), 14)} ${padRight(white(s.nameKo), 24)} ${dim(s.noteKo || s.loginUrl)}`, { accent: true }));
+    }
+    console.log(railLine("", { accent: true }));
+    console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} login youtube`))}`, { accent: true }));
+    console.log("");
+    return;
+  }
+
+  const res = await loginService(target, {
+    profile: flagVal("--profile") || undefined,
+    mode: flagVal("--mode") || "ext",
+    silent: hasFlag("--json"),
+  });
+
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+  header();
+  console.log(sectionHeader(`ELDO LOGIN — ${res.service.nameKo || res.service.name}`, { accent: true, tag: okPill(" ● Ready ") }));
+  console.log(railLine(`${ok("✓")} Opened login page in ELDO (${white(`profile=${res.profile}`)}): ${gold(res.loginUrl)}`, { accent: true }));
+  console.log(railLine(`${gold("◆")} Complete sign-in directly in the ELDO window, then check: ${bold(goldHi(`${CLI_CMD} auth status`))}`, { accent: true }));
+  if (res.launch?.visibility?.checked && !res.launch.visibility.visible && res.launch.launcherPath) {
+    console.log(railLine(`${amber("! note")} If running from a hidden terminal, open via: ${bold(goldHi(`"${res.launch.launcherPath}" "${res.loginUrl}"`))}`, { accent: true }));
+  }
+  console.log("");
+}
+
+function cmdAuth() {
+  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  const sub = pos[0] || "status";
+  const filterIds = sub === "status" ? pos.slice(1) : pos;
+  const report = checkAuthStatus({
+    profile: flagVal("--profile") || undefined,
+    serviceIds: filterIds.length ? filterIds : null,
+  });
+
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+
+  header();
+  console.log(sectionHeader(`ELDO AUTH STATUS — profile: ${report.profile} (${report.loggedInCount}/${report.total})`, { accent: true }));
+  for (const s of report.services) {
+    const badge = s.status === "logged_in"
+      ? ok("✓ logged_in  ")
+      : s.status === "unknown_locked"
+        ? amber("◐ locked     ")
+        : dim("· logged_out ");
+    const detail = s.status === "logged_in"
+      ? dim(`cookies: ${s.matchedCookies.join(", ")}`)
+      : dim(`${CLI_CMD} login ${s.id}`);
+    console.log(railLine(`${badge} ${padRight(bold(goldHi(s.id)), 12)} ${padRight(white(s.nameKo), 24)} ${detail}`, { accent: true }));
+  }
+  console.log("");
+}
+
+function cmdProfile() {
+  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  const sub = pos[0] || "list";
+  const name = pos[1];
+
+  if (sub === "create") {
+    if (!name) {
+      console.error(`Usage: ${CLI_CMD} profile create <name> [--desc "description"]`);
+      process.exit(1);
+    }
+    const created = createProfile(name, { description: flagVal("--desc") || flagVal("--description") || "" });
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(created, null, 2));
+      return;
+    }
+    console.log(`${ok("✓")} Created profile ${bold(goldHi(created.name))} -> ${dim(created.path)}`);
+    console.log(`  Switch with: ${bold(goldHi(`${CLI_CMD} profile use ${created.name}`))}`);
+    return;
+  }
+
+  if (sub === "use" || sub === "switch") {
+    if (!name) {
+      console.error(`Usage: ${CLI_CMD} profile use <name>`);
+      process.exit(1);
+    }
+    const switched = useProfile(name);
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(switched, null, 2));
+      return;
+    }
+    console.log(`${ok("✓")} Active profile set to ${bold(goldHi(switched.active))} -> ${dim(switched.path)}`);
+    if (switched.launcherPath) console.log(`  Launcher: ${white(switched.launcherPath)}`);
+    return;
+  }
+
+  if (sub === "delete" || sub === "rm" || sub === "remove") {
+    if (!name) {
+      console.error(`Usage: ${CLI_CMD} profile delete <name>`);
+      process.exit(1);
+    }
+    const removed = deleteProfile(name);
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(removed, null, 2));
+      return;
+    }
+    console.log(`${ok("✓")} Deleted profile ${bold(goldHi(removed.deleted))} (active: ${white(removed.active)})`);
+    return;
+  }
+
+  const report = listProfiles();
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+  header();
+  console.log(sectionHeader(`ELDO BROWSER PROFILES (${report.profiles.length})`, { accent: true }));
+  for (const p of report.profiles) {
+    const mark = p.active ? ok("● active") : dim("○       ");
+    console.log(railLine(`${mark} ${padRight(bold(goldHi(p.name)), 16)} ${padRight(white(`${p.bookmarksCount} bookmarks`), 16)} ${dim(p.path)}`, { accent: true }));
+  }
+  console.log(railLine("", { accent: true }));
+  console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} profile create work --desc "회사 계정"`))}`, { accent: true }));
+  console.log("");
+}
+
+function cmdImport() {
+  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  const sub = pos[0] || "bookmarks";
+
+  if (sub === "list") {
+    const browsers = discoverLocalBrowsers();
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify({ browsers }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`DETECTED LOCAL BROWSERS (${browsers.length})`, { accent: true }));
+    if (!browsers.length) {
+      console.log(railLine(dim("No local Chrome, Edge, or Brave profiles detected."), { accent: true }));
+      console.log("");
+      return;
+    }
+    for (const b of browsers) {
+      console.log(railLine(`${gold("◆")} ${bold(white(b.label))} ${dim(`(--browser ${b.id} · ${b.totalBookmarks} total bookmarks)`)}`, { accent: true }));
+      for (const p of b.profiles) {
+        const acct = p.account ? ` · ${p.account}` : "";
+        console.log(railLine(`  ${ok("·")} ${padRight(goldHi(p.dirName), 14)} ${padRight(white(p.displayName), 20)} ${ok(`${p.bookmarksCount} bookmarks`)} ${dim(`(${p.bookmarkFolders} folders${acct})`)}`, { accent: true }));
+      }
+      console.log(railLine("", { accent: true }));
+    }
+    console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} import bookmarks --browser chrome --all-profiles`))}`, { accent: true }));
+    console.log("");
+    return;
+  }
+
+  const browser = flagVal("--browser") || "chrome";
+  const sourceProfile = flagVal("--source-profile") || "Default";
+  const allProfiles = hasFlag("--all-profiles") || hasFlag("--all");
+  const mode = flagVal("--mode") || "merge";
+  const dryRun = hasFlag("--dry-run");
+  const folderName = flagVal("--folder");
+  const targetProfile = flagVal("--profile") || undefined;
+
+  const res = importBookmarks({
+    browser,
+    sourceProfile,
+    allProfiles,
+    targetProfile,
+    mode,
+    folderName,
+    dryRun,
+  });
+
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+
+  header();
+  console.log(sectionHeader(`${dryRun ? "BOOKMARK IMPORT PREVIEW (DRY RUN)" : "IMPORTED BOOKMARKS INTO ELDO"}`, { accent: true, tag: okPill(` +${res.addedUrls} `) }));
+  console.log(railLine(`${padRight(dim("Source"), 14)} ${white(res.browserLabel)} ${dim(`(${res.importedFrom.map((p) => `${p.dirName}:${p.sourceBookmarks}`).join(", ")})`)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Target"), 14)} ${bold(goldHi(res.targetProfile))} ${dim(`-> ${res.targetBookmarksFile}`)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Mode"), 14)} ${white(res.mode)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Added"), 14)} ${ok(`${res.addedUrls} bookmarks`)} ${dim(`(${res.addedFolders} folders, ${res.skippedDuplicates} duplicates skipped)`)}`, { accent: true }));
+  console.log(railLine(`${padRight(dim("Total Now"), 14)} ${bold(white(`${res.totalAfter.urls} bookmarks`))} ${dim(`across ${res.totalAfter.folders} folders`)}`, { accent: true }));
+  if (res.backupFile) {
+    console.log(railLine(`${padRight(dim("Backup"), 14)} ${dim(res.backupFile)}`, { accent: true }));
+  }
+  if (!dryRun) {
+    console.log(railLine("", { accent: true }));
+    console.log(railLine(`${gold("◆")} Bookmark bar enabled automatically. Restart ELDO if it was already open to view imported bookmarks.`, { accent: true }));
+  }
+  console.log("");
+}
+
+async function cmdAssistant() {
+  const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
+  const sub = pos[0] || "init";
+
+  if (sub === "init") {
+    const ws = ensureAssistantWorkspace();
+    const { tools, pluginErrors } = await loadAssistantTools();
+    const payload = { ok: true, workspace: ws, toolCount: tools.size, pluginErrors };
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(payload, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader("ELDO PERSONAL AI ASSISTANT (NANOBOT-STYLE)", { accent: true }));
+    console.log(railLine(`${ok("✓")} Workspace: ${white(ws.dir)}`, { accent: true }));
+    console.log(railLine(`${ok("✓")} Files: ${dim("SOUL.md · USER.md · MEMORY.md · HEARTBEAT.md · config.json")}`, { accent: true }));
+    console.log(railLine(`${ok("✓")} Plugins Dir: ${white(ws.pluginsDir)} ${dim(`(${tools.size} tools loaded)`)}`, { accent: true }));
+    console.log(railLine("", { accent: true }));
+    console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} assistant chat "브라우저 상태 확인해 줘"`))}`, { accent: true }));
+    console.log(railLine(`${gold("❯")} ${bold(goldHi(`${CLI_CMD} mobile`))}`, { accent: true }));
+    console.log("");
+    return;
+  }
+
+  if (sub === "chat") {
+    const message = pos.slice(1).join(" ").trim();
+    if (!message) {
+      console.error(`Usage: ${CLI_CMD} assistant chat "<message>" [--topic general]`);
+      process.exit(1);
+    }
+    const res = await runAssistantTurn(message, { topic: flagVal("--topic") || "general" });
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    console.log(`\n${gold("◆ ELDO Assistant")} ${dim(`[${res.topic} · ${res.provider}]`)}\n${res.reply}\n`);
+    return;
+  }
+
+  if (sub === "memory") {
+    const action = pos[1] || "list";
+    if (action === "add") {
+      const note = pos.slice(2).join(" ").trim();
+      if (!note) {
+        console.error(`Usage: ${CLI_CMD} assistant memory add "<note>" [--tag memo]`);
+        process.exit(1);
+      }
+      const res = appendMemory(note, { tag: flagVal("--tag") || "memo" });
+      if (hasFlag("--json")) console.log(JSON.stringify(res, null, 2));
+      else console.log(`${ok("✓")} Saved to MEMORY.md: ${res.line}`);
+      return;
+    }
+    const q = action === "list" ? pos.slice(2).join(" ") : pos.slice(1).join(" ");
+    const res = searchMemory(q);
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`LONG-TERM MEMORY (${res.matches.length}/${res.total})`, { accent: true }));
+    if (!res.matches.length) console.log(railLine(dim("No matching memories yet."), { accent: true }));
+    for (const m of res.matches) console.log(railLine(white(m), { accent: true }));
+    console.log("");
+    return;
+  }
+
+  if (sub === "plugins" || sub === "tools") {
+    const { tools, pluginErrors, pluginsDir } = await loadAssistantTools();
+    const list = [...tools.values()].map(({ name, source, description }) => ({ name, source, description }));
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify({ pluginsDir, tools: list, pluginErrors }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`ASSISTANT TOOLS & DROP-IN PLUGINS (${list.length})`, { accent: true }));
+    console.log(railLine(`${dim("Plugins dir:")} ${white(pluginsDir)}`, { accent: true }));
+    console.log(railLine("", { accent: true }));
+    for (const t of list) {
+      console.log(railLine(`${gold("◆")} ${padRight(bold(goldHi(t.name)), 18)} ${padRight(dim(t.source), 18)} ${soft(t.description)}`, { accent: true }));
+    }
+    console.log("");
+    return;
+  }
+
+  if (sub === "schedule") {
+    const action = pos[1] || "list";
+    if (action === "add") {
+      const prompt = pos.slice(2).join(" ").trim();
+      if (!prompt) {
+        console.error(`Usage: ${CLI_CMD} assistant schedule add "<prompt>" [--cron "0 9 * * *"]`);
+        process.exit(1);
+      }
+      const item = addSchedule({ title: flagVal("--title") || prompt, cron: flagVal("--cron") || "0 9 * * *", prompt });
+      if (hasFlag("--json")) console.log(JSON.stringify(item, null, 2));
+      else console.log(`${ok("✓")} Added schedule ${bold(goldHi(item.id))} [${item.cron}] ${item.title}`);
+      return;
+    }
+    const items = listSchedules();
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify({ schedules: items }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`PERSONAL SCHEDULES (${items.length})`, { accent: true }));
+    if (!items.length) console.log(railLine(dim("No schedules registered yet."), { accent: true }));
+    for (const s of items) console.log(railLine(`${gold("◆")} ${padRight(goldHi(s.id), 14)} ${padRight(dim(s.cron), 16)} ${white(s.title)}`, { accent: true }));
+    console.log("");
+    return;
+  }
+
+  if (sub === "config") {
+    const patch = {};
+    if (flagVal("--provider")) patch.provider = flagVal("--provider");
+    if (flagVal("--model")) patch.model = flagVal("--model");
+    if (flagVal("--base-url")) patch.baseUrl = flagVal("--base-url");
+    const cfg = Object.keys(patch).length ? saveAssistantConfig(patch) : loadAssistantConfig();
+    console.log(JSON.stringify(cfg, null, 2));
+    return;
+  }
+
+  // Fallback: treat positional text as chat message
+  const res = await runAssistantTurn(pos.join(" "), { topic: flagVal("--topic") || "general" });
+  console.log(hasFlag("--json") ? JSON.stringify(res, null, 2) : res.reply);
+}
+
+async function cmdMobile() {
+  const port = Number(flagVal("--port")) || 8765;
+  const host = flagVal("--host") || "0.0.0.0";
+  const srv = await startMobileServer({ port, host });
+
+  if (hasFlag("--json")) {
+    console.log(JSON.stringify({
+      ok: true,
+      port: srv.port,
+      host: srv.host,
+      pin: srv.pin,
+      localUrl: srv.localUrl,
+      lanUrls: srv.lanUrls,
+      workspace: srv.workspace,
+    }, null, 2));
+  } else {
+    header();
+    console.log(sectionHeader("ELDO MOBILE PWA & PERSONAL AI ASSISTANT SERVER", { accent: true, tag: okPill(" ● LIVE ") }));
+    console.log(railLine(`${padRight(dim("PC / Local"), 16)} ${goldHi(srv.localUrl)}`, { accent: true }));
+    for (const l of srv.lanUrls) {
+      console.log(railLine(`${padRight(dim(`Phone (${l.interface})`), 16)} ${bold(ok(l.pairUrl))}`, { accent: true }));
+    }
+    console.log(railLine(`${padRight(dim("6-Digit PIN"), 16)} ${goldBadge(bold(` ${srv.pin} `))}`, { accent: true }));
+    console.log(railLine(`${padRight(dim("Workspace"), 16)} ${white(srv.workspace)}`, { accent: true }));
+    console.log(railLine("", { accent: true }));
+    console.log(railLine(soft("같은 Wi-Fi에 연결된 스마트폰 브라우저에서 위 Phone 주소를 열면 1초 만에 연결됩니다."), { accent: true }));
+    console.log(railLine(dim("iPhone Safari / Android Chrome에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있습니다. (종료: Ctrl+C)"), { accent: true }));
+    console.log("");
+  }
+
+  // Keep running until Ctrl+C / SIGTERM
+  await new Promise((resolve) => {
+    const shutdown = async () => {
+      await srv.close().catch(() => {});
+      resolve();
+    };
+    process.once("SIGINT", shutdown);
+    process.once("SIGTERM", shutdown);
+  });
 }
 
 function cmdDownload() {
@@ -896,6 +1315,12 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("start [url] [--mode ext|cdp]"), 40)} ${soft("Start ELDO browser visibly (auto-installs engine if missing)")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("stop [--json]"), 40)} ${soft("Stop running local ELDO browser daemon")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("patch [--json]"), 40)} ${soft("Apply Windows ext-mode UTF-16LE bridge & visible-spawn fixes")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("login <service|url> [--profile name]"), 40)} ${soft("Open HITL login page in ELDO (youtube, naver, google, ...)")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("auth [status] [--profile name] [--json]"), 40)} ${soft("Check service login sessions without decrypting cookies")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("profile [list|create|use|delete]"), 40)} ${soft("Manage isolated multi-account ELDO browser profiles")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("import [list|bookmarks] [--browser]"), 40)} ${soft("Import Chrome/Edge/Brave bookmarks into ELDO cleanly")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("assistant [init|chat|memory|plugins]"), 40)} ${soft("Nanobot-style extensible personal AI assistant CLI")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("mobile|webui [--port 8765]"), 40)} ${soft("Start smartphone-ready Mobile PWA & PIN-paired remote UI")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 14 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 40)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("prompts [--browser|--studio|--ready]"), 40)} ${soft("Print copy-paste trigger prompts from SKILL.md")}`, { accent: true }));
@@ -926,6 +1351,12 @@ switch (cmd) {
   case "start": case "launch": await cmdStart(); break;
   case "stop": await cmdStop(); break;
   case "patch": cmdPatch(); break;
+  case "login": await cmdLogin(); break;
+  case "auth": cmdAuth(); break;
+  case "profile": case "profiles": cmdProfile(); break;
+  case "import": cmdImport(); break;
+  case "assistant": case "ai": await cmdAssistant(); break;
+  case "mobile": case "webui": await cmdMobile(); break;
   case "list": cmdList(); break;
   case "info": cmdInfo(); break;
   case "prompts": cmdPrompts(); break;

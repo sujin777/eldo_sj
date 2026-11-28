@@ -18,7 +18,29 @@ import {
   findInstalledEngine,
   patchConnectAiBrowser,
   writeBrowserLauncher,
+  cleanBrowserRuntime,
 } from "../sdk/eldo-browser.mjs";
+import {
+  listServices,
+  getService,
+  checkAuthStatus,
+  listProfiles,
+  createProfile,
+  useProfile,
+  deleteProfile,
+  discoverLocalBrowsers,
+  mergeChromeBookmarks,
+  importBookmarks,
+} from "../sdk/eldo-auth.mjs";
+import {
+  ensureAssistantWorkspace,
+  appendMemory,
+  searchMemory,
+  loadAssistantTools,
+  runAssistantTurn,
+  readSession,
+} from "../sdk/eldo-assistant.mjs";
+import { startMobileServer } from "../sdk/eldo-mobile.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(ROOT, "bin", "eldo.mjs");
@@ -459,7 +481,7 @@ test("eldo-browser findInstalledEngine, writeBrowserLauncher, and CLI setup --no
     assert.equal(JSON.parse(patchCli.stdout).runtimesFound, 0);
 
     if (process.platform === "win32") {
-      const setupCli = runCli(["setup", "--no-launch", "--skip-skill", "--json"], {
+      const setupCli = runCli(["setup", "--keep-engine", "--no-launch", "--skip-skill", "--json"], {
         ELDO_HOME: tmpHome,
         CONNECT_AI_HOME: tmpConnectAi,
       });
@@ -473,5 +495,294 @@ test("eldo-browser findInstalledEngine, writeBrowserLauncher, and CLI setup --no
   } finally {
     rmSync(tmpHome, { recursive: true, force: true });
     rmSync(tmpConnectAi, { recursive: true, force: true });
+  }
+});
+
+test("Phase 1 auth registry and checkAuthStatus detect service sessions safely without decrypting cookies", () => {
+  const services = listServices();
+  assert.ok(services.length >= 10);
+  assert.equal(getService("youtube")?.id, "youtube");
+  assert.equal(getService("naver")?.id, "naver");
+
+  const tmpHome = makeTempDir("eldo-auth-");
+  try {
+    const netDir = join(tmpHome, "profile", "Default", "Network");
+    mkdirSync(netDir, { recursive: true });
+    // Simulated Chromium SQLite cookie metadata (plaintext host_key + name, encrypted value)
+    writeFileSync(join(netDir, "Cookies"), Buffer.from("SQLite format 3\0.youtube.com\0SAPISID\0.naver.com\0NID_AUT\0"));
+
+    const report = checkAuthStatus({ home: tmpHome, serviceIds: ["youtube", "naver", "instagram"] });
+    assert.equal(report.profile, "default");
+    assert.equal(report.loggedInCount, 2);
+    assert.equal(report.services.find((s) => s.id === "youtube").status, "logged_in");
+    assert.equal(report.services.find((s) => s.id === "naver").status, "logged_in");
+    assert.equal(report.services.find((s) => s.id === "instagram").status, "logged_out");
+
+    const cliAuth = runCli(["auth", "status", "--json"], { ELDO_HOME: tmpHome });
+    assert.equal(cliAuth.status, 0, cliAuth.stderr);
+    assert.equal(JSON.parse(cliAuth.stdout).loggedInCount >= 2, true);
+  } finally {
+    rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+test("Phase 2A multi-account profiles create, list, switch, and delete safely", () => {
+  const tmpHome = makeTempDir("eldo-profiles-");
+  try {
+    const created = createProfile("work", { home: tmpHome, description: "Work Google" });
+    assert.equal(created.name, "work");
+    assert.ok(existsSync(created.path));
+
+    const switched = useProfile("work", { home: tmpHome });
+    assert.equal(switched.active, "work");
+
+    const listed = listProfiles({ home: tmpHome });
+    assert.equal(listed.active, "work");
+    assert.ok(listed.profiles.some((p) => p.name === "default" && !p.active));
+    assert.ok(listed.profiles.some((p) => p.name === "work" && p.active));
+
+    assert.throws(() => deleteProfile("default", { home: tmpHome }));
+    const deleted = deleteProfile("work", { home: tmpHome });
+    assert.equal(deleted.deleted, "work");
+    assert.equal(deleted.active, "default");
+  } finally {
+    rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+test("Phase 2B Chrome bookmark discovery and importBookmarks (merge, folder, replace, dedupe & backup)", () => {
+  const tmpChromeRoot = makeTempDir("eldo-mock-chrome-");
+  const tmpHome = makeTempDir("eldo-mock-home-");
+  try {
+    // Build a realistic Chrome User Data directory with Default and Profile 1
+    writeFileSync(
+      join(tmpChromeRoot, "Local State"),
+      JSON.stringify({
+        profile: {
+          info_cache: {
+            Default: { name: "Personal", user_name: "me@example.com" },
+            "Profile 1": { name: "Work", user_name: "work@example.com" },
+          },
+        },
+      }),
+    );
+    mkdirSync(join(tmpChromeRoot, "Default"), { recursive: true });
+    mkdirSync(join(tmpChromeRoot, "Profile 1"), { recursive: true });
+
+    const chromeBookmarksDefault = {
+      version: 1,
+      roots: {
+        bookmark_bar: {
+          type: "folder",
+          id: "1",
+          name: "Bookmarks Bar",
+          children: [
+            { type: "url", id: "10", name: "YouTube", url: "https://www.youtube.com/" },
+            {
+              type: "folder",
+              id: "11",
+              name: "AI Tools",
+              children: [
+                { type: "url", id: "12", name: "ELDO", url: "https://eldobrowser.com/" },
+                { type: "url", id: "13", name: "GitHub", url: "https://github.com/" },
+              ],
+            },
+          ],
+        },
+        other: {
+          type: "folder",
+          id: "2",
+          name: "Other Bookmarks",
+          children: [{ type: "url", id: "14", name: "Naver", url: "https://www.naver.com/" }],
+        },
+        synced: { type: "folder", id: "3", name: "Mobile", children: [] },
+      },
+    };
+    const chromeBookmarksWork = {
+      version: 1,
+      roots: {
+        bookmark_bar: {
+          type: "folder",
+          id: "1",
+          name: "Bookmarks Bar",
+          children: [
+            { type: "url", id: "20", name: "GitHub Duplicate", url: "https://github.com/" },
+            { type: "url", id: "21", name: "Notion", url: "https://www.notion.so/" },
+          ],
+        },
+        other: { type: "folder", id: "2", name: "Other", children: [] },
+        synced: { type: "folder", id: "3", name: "Mobile", children: [] },
+      },
+    };
+    writeFileSync(join(tmpChromeRoot, "Default", "Bookmarks"), JSON.stringify(chromeBookmarksDefault));
+    writeFileSync(join(tmpChromeRoot, "Profile 1", "Bookmarks"), JSON.stringify(chromeBookmarksWork));
+
+    const customRoots = [{ id: "chrome", label: "Google Chrome", root: tmpChromeRoot }];
+    const found = discoverLocalBrowsers({ customRoots });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].profiles.length, 2);
+    assert.equal(found[0].totalBookmarks, 6);
+
+    // Dry-run import across all Chrome profiles deduplicates github.com
+    const dry = importBookmarks({ browser: "chrome", allProfiles: true, home: tmpHome, dryRun: true, customRoots });
+    assert.equal(dry.dryRun, true);
+    assert.equal(dry.addedUrls, 5);
+    assert.equal(dry.skippedDuplicates, 1);
+
+    // Real import writes Bookmarks + enables bookmark bar in Preferences
+    const first = importBookmarks({ browser: "chrome", allProfiles: true, home: tmpHome, customRoots });
+    assert.equal(first.addedUrls, 5);
+    assert.equal(first.totalAfter.urls, 5);
+    assert.ok(existsSync(first.targetBookmarksFile));
+    const prefs = JSON.parse(readFileSync(join(tmpHome, "profile", "Default", "Preferences"), "utf8"));
+    assert.equal(prefs.bookmark_bar.show_on_all_tabs, true);
+
+    // Re-importing in merge mode creates backup and skips all 6 duplicates
+    const second = importBookmarks({ browser: "chrome", allProfiles: true, home: tmpHome, customRoots });
+    assert.ok(second.backupFile && existsSync(second.backupFile));
+    assert.equal(second.addedUrls, 0);
+    assert.equal(second.skippedDuplicates, 6);
+    assert.equal(second.totalAfter.urls, 5);
+
+    // Folder mode places Chrome bookmarks cleanly inside a dedicated folder
+    const folderMerged = mergeChromeBookmarks(chromeBookmarksDefault, null, { mode: "folder", folderName: "From Chrome" });
+    assert.equal(folderMerged.merged.roots.bookmark_bar.children[0].name, "From Chrome");
+    assert.equal(folderMerged.stats.addedUrls, 4);
+  } finally {
+    rmSync(tmpChromeRoot, { recursive: true, force: true });
+    rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+test("Clean reinstall removes old engine & extension caches while preserving 100% of personal data", () => {
+  const tmpRoot = makeTempDir("eldo-clean-reinstall-");
+  const browserHome = join(tmpRoot, "browser");
+  const assistantHome = join(tmpRoot, "assistant");
+  try {
+    // Disposable runtime artifacts
+    mkdirSync(join(browserHome, "engine", "eldo-engine-old"), { recursive: true });
+    mkdirSync(join(browserHome, "bridge-ext"), { recursive: true });
+    mkdirSync(join(browserHome, "theme-ext"), { recursive: true });
+    writeFileSync(join(browserHome, "Launch-ELDO.cmd"), "old launcher");
+
+    // Personal data that MUST be preserved
+    mkdirSync(join(browserHome, "profile", "Default", "Network"), { recursive: true });
+    writeFileSync(join(browserHome, "profile", "Default", "Bookmarks"), '{"version":1,"roots":{}}');
+    writeFileSync(join(browserHome, "profile", "Default", "Network", "Cookies"), "secret-cookie-db");
+    mkdirSync(join(browserHome, "profiles", "work", "Default"), { recursive: true });
+    writeFileSync(join(browserHome, "config.json"), '{"allow":["youtube.com"]}');
+    writeFileSync(join(browserHome, "profiles.json"), '{"active":"work"}');
+    ensureAssistantWorkspace({ assistantHome });
+    appendMemory("내 중요 개인 기억", { assistantHome });
+
+    const res = cleanBrowserRuntime({ home: browserHome, includeEngine: true });
+    assert.ok(res.removed.includes("engine"));
+    assert.ok(res.removed.includes("bridge-ext"));
+    assert.ok(res.removed.includes("theme-ext"));
+    assert.ok(res.removed.includes("Launch-ELDO.cmd"));
+
+    assert.equal(existsSync(join(browserHome, "engine")), false);
+    assert.equal(existsSync(join(browserHome, "bridge-ext")), false);
+
+    // Every personal data path survives untouched
+    assert.equal(existsSync(join(browserHome, "profile", "Default", "Bookmarks")), true);
+    assert.equal(readFileSync(join(browserHome, "profile", "Default", "Network", "Cookies"), "utf8"), "secret-cookie-db");
+    assert.equal(existsSync(join(browserHome, "profiles", "work", "Default")), true);
+    assert.equal(readFileSync(join(browserHome, "config.json"), "utf8"), '{"allow":["youtube.com"]}');
+    assert.equal(searchMemory("중요 개인 기억", { assistantHome }).matches.length, 1);
+  } finally {
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Nanobot-style extensible personal AI assistant supports memory, sessions, and drop-in .mjs plugins", async () => {
+  const tmpRoot = makeTempDir("eldo-assistant-");
+  const browserHome = join(tmpRoot, "browser");
+  const assistantHome = join(tmpRoot, "assistant");
+  try {
+    const ws = ensureAssistantWorkspace({ assistantHome });
+    assert.ok(existsSync(ws.files.soul));
+    assert.ok(existsSync(ws.files.user));
+    assert.ok(existsSync(ws.files.memory));
+    assert.ok(existsSync(ws.files.heartbeat));
+
+    // Drop in a custom plugin
+    writeFileSync(
+      join(ws.pluginsDir, "sum-plugin.mjs"),
+      `export default {
+        name: "my_sum",
+        description: "Add two numbers",
+        async run({ a = 0, b = 0 }) { return { sum: Number(a) + Number(b) }; }
+      };\n`,
+      "utf8",
+    );
+
+    const { tools, pluginErrors } = await loadAssistantTools({ home: browserHome, assistantHome });
+    assert.equal(pluginErrors.length, 0);
+    assert.ok(tools.has("my_sum"));
+    assert.equal(tools.get("my_sum").source, "plugin:sum-plugin.mjs");
+
+    // Test memory save + drop-in plugin invocation + JSONL topic history
+    const memTurn = await runAssistantTurn("기억해: 매주 월요일 오전 10시 팀 회의", { topic: "work", home: browserHome, assistantHome });
+    assert.equal(memTurn.ok, true);
+    assert.equal(searchMemory("팀 회의", { assistantHome }).matches.length, 1);
+
+    const pluginTurn = await runAssistantTurn('/tool my_sum {"a":7,"b":5}', { topic: "work", home: browserHome, assistantHome });
+    assert.equal(pluginTurn.ok, true);
+    assert.equal(pluginTurn.toolCalls[0].result.sum, 12);
+    assert.equal(readSession("work", { assistantHome }).length, 4);
+  } finally {
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("Smartphone Mobile PWA server enforces PIN pairing and serves chat, memory, and tools APIs", async () => {
+  const tmpRoot = makeTempDir("eldo-mobile-");
+  const browserHome = join(tmpRoot, "browser");
+  const assistantHome = join(tmpRoot, "assistant");
+  const srv = await startMobileServer({ host: "127.0.0.1", port: 0, home: browserHome, assistantHome, pin: "246810" });
+  try {
+    const base = `http://127.0.0.1:${srv.port}`;
+
+    // PWA manifest & HTML are served publicly
+    const manifestRes = await fetch(`${base}/manifest.json`);
+    assert.equal(manifestRes.status, 200);
+    const manifest = await manifestRes.json();
+    assert.equal(manifest.display, "standalone");
+
+    // Protected API requires pairing first
+    const unauth = await fetch(`${base}/api/status`);
+    assert.equal(unauth.status, 401);
+
+    // Pair with 6-digit PIN -> receives HttpOnly session cookie
+    const pairRes = await fetch(`${base}/api/pair`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: "246810" }),
+    });
+    assert.equal(pairRes.status, 200);
+    const cookie = (pairRes.headers.get("set-cookie") || "").split(";")[0];
+    assert.ok(cookie.startsWith("eldo_pair="));
+
+    // Authenticated chat & memory via cookie
+    const chatRes = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ topic: "phone", message: "기억해: 스마트폰에서 테스트 성공" }),
+    });
+    assert.equal(chatRes.status, 200);
+    const chatJson = await chatRes.json();
+    assert.equal(chatJson.ok, true);
+
+    const memRes = await fetch(`${base}/api/memory?q=${encodeURIComponent("스마트폰")}`, { headers: { cookie } });
+    const memJson = await memRes.json();
+    assert.equal(memJson.matches.length, 1);
+
+    const toolsRes = await fetch(`${base}/api/tools`, { headers: { cookie } });
+    const toolsJson = await toolsRes.json();
+    assert.ok(toolsJson.tools.length >= 10);
+  } finally {
+    await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
   }
 });

@@ -37,8 +37,16 @@ export interface VisibilityCheck {
   handle: number | null;
 }
 
+export interface CleanRuntimeReport {
+  home: string;
+  removed: string[];
+  preserved: string[];
+}
+
 export const ENGINE_PREFIX: string;
 export const ENGINE_TARGETS: Record<string, EngineTargetInfo>;
+export const PRESERVED_PERSONAL_ENTRIES: string[];
+export const CLEANABLE_RUNTIME_ENTRIES: string[];
 
 export function currentEngineTarget(platform?: string, arch?: string): EngineTargetInfo | null;
 export function resolveConnectAiHome(connectAiHome?: string): string;
@@ -47,6 +55,7 @@ export function findInstalledEngine(opts?: { home?: string; platform?: string; a
 export function findCabRuntime(opts?: { connectAiHome?: string }): CabRuntimeInfo | null;
 export function patchConnectAiBrowser(opts?: { connectAiHome?: string }): PatchReport;
 export function ensureBrowserProfile(opts?: { home?: string }): { home: string; profileDir: string; configFile: string };
+export function cleanBrowserRuntime(opts?: { home?: string; includeEngine?: boolean }): CleanRuntimeReport;
 export function writeBrowserLauncher(opts: {
   home?: string;
   enginePath: string;
@@ -55,16 +64,20 @@ export function writeBrowserLauncher(opts: {
 }): string;
 export function ensureBrowserEngine(opts?: {
   home?: string;
+  connectAiHome?: string;
   force?: boolean;
+  cleanReinstall?: boolean;
+  keepEngine?: boolean;
   silent?: boolean;
   onProgress?: ((msg: string) => void) | null;
-}): Promise<EnsureEngineResult>;
+}): Promise<EnsureEngineResult & { cleanReinstalled?: boolean; cleaned?: CleanRuntimeReport | null }>;
 export function checkWindowsVisibility(pid: number): VisibilityCheck;
 export function startBrowser(opts?: {
   home?: string;
   connectAiHome?: string;
   mode?: "ext" | "cdp";
   url?: string | null;
+  mobile?: boolean;
   silent?: boolean;
   autoInstall?: boolean;
 }): Promise<Record<string, unknown>>;

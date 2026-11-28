@@ -46,7 +46,20 @@
       "types": "./sdk/eldo-browser.d.ts",
       "import": "./sdk/eldo-browser.mjs"
     },
-    "./registry": "./registry/employees.json"
+    "./auth": {
+      "types": "./sdk/eldo-auth.d.ts",
+      "import": "./sdk/eldo-auth.mjs"
+    },
+    "./assistant": {
+      "types": "./sdk/eldo-assistant.d.ts",
+      "import": "./sdk/eldo-assistant.mjs"
+    },
+    "./mobile": {
+      "types": "./sdk/eldo-mobile.d.ts",
+      "import": "./sdk/eldo-mobile.mjs"
+    },
+    "./registry": "./registry/employees.json",
+    "./services": "./registry/services.json"
   },
   "files": [
     "bin/",

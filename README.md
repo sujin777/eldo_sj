@@ -37,18 +37,21 @@
 
 > **Requires Node.js 20+** — No manual `.exe` or `.dmg` installer needed. One command installs the ELDO Chromium engine, applies the Windows `ext`-mode bridge & visible-window patches, syncs AI agent skills, and creates a desktop launcher.
 
-### 1. One-Line All-in-One Install
+### 1. One-Line All-in-One Install (Clean Reinstall by Default · Personal Data Preserved)
 
 ```bash
 npx sujin777/eldo
 ```
 
-When run for the first time without an ELDO engine installed, `npx sujin777/eldo` automatically runs `setup`:
+By default, `setup` performs a **clean remove-and-reinstall** of disposable browser engine & extension caches while **preserving 100% of your personal data**:
+- **Cleaned & freshly reinstalled**: `engine/`, `bridge-ext/`, `theme-ext/`, `search-ext/`, launcher scripts (pass `--keep-engine` to skip re-downloading the engine)
+- **Strictly preserved**: `profile/` (cookies, logins, bookmarks, history), `profiles/` (multi-account profiles), `config.json`, `auth-state.json`, `routines.json`, and `~/.connect-ai/assistant/` (`USER.md`, `SOUL.md`, `MEMORY.md`, sessions, custom plugins)
+
 1. Downloads & extracts the codec-complete **ELDO Chromium engine** (Windows x64/arm64, macOS arm64/x64) into `~/.connect-ai/browser/engine`
-2. Creates an isolated profile (`~/.connect-ai/browser/profile`) and default config
+2. Prepares your isolated profile (`~/.connect-ai/browser/profile`) and Personal AI Assistant workspace (`~/.connect-ai/assistant`)
 3. Applies the **Windows `ext`-mode UTF-16LE bridge patch** (fixes `CAB_NO_BRIDGE`) and **visible window spawn patch**
 4. Syncs the `eldo-browser` skill to all detected AI agents (Claude Code, Antigravity, Codex, Cursor, `.agents`)
-5. Generates a one-click desktop launcher (`~/.connect-ai/browser/Launch-ELDO.cmd` on Windows / `launch-eldo.sh` on macOS & Linux) and starts ELDO
+5. Generates a one-click desktop launcher (`~/.connect-ai/browser/Launch-ELDO.cmd` / `launch-eldo.sh`) and starts ELDO
 
 ### 2. Optional: Global CLI Install (`eldo` command)
 
@@ -121,6 +124,11 @@ A gold-framed **"AI Working"** window appears while the AI clicks and types for 
 | First-time all-in-one setup | `npx sujin777/eldo` |
 | Open ELDO browser | `npx sujin777/eldo start` |
 | Open ELDO directly to a website | `npx sujin777/eldo start "https://www.youtube.com"` |
+| Open a service login page in ELDO | `npx sujin777/eldo login youtube` |
+| Check which services are logged in | `npx sujin777/eldo auth status` |
+| Import all Chrome bookmarks into ELDO | `npx sujin777/eldo import bookmarks --browser chrome --all-profiles` |
+| List local Chrome/Edge/Brave profiles | `npx sujin777/eldo import list` |
+| Manage separate multi-account profiles | `npx sujin777/eldo profile create work` · `profile use work` |
 | Close ELDO browser | `npx sujin777/eldo stop` |
 | Check if everything is healthy | `npx sujin777/eldo doctor` |
 | Browse all 14 AI Employees | `npx sujin777/eldo list` |
@@ -133,6 +141,45 @@ A gold-framed **"AI Working"** window appears while the AI clicks and types for 
   That's by design for your safety. Sign in yourself inside the ELDO window, then tell your AI **"Done logging in!"** and it will continue.
 - **Q. How do I know everything is connected properly?**  
   Run `npx sujin777/eldo doctor` — if you see green checkmarks (`✓`) for `Browser Engine` and `ELDO Browser (bridge=true)`, you're all set!
+
+<br />
+
+## Extensible Personal AI Assistant & Smartphone PWA (Inspired by HKUDS/nanobot)
+
+Inspired by [`HKUDS/nanobot`](https://github.com/HKUDS/nanobot), ELDO includes a lightweight, zero-dependency **Personal AI Assistant** and a **Smartphone Mobile PWA** to control your browser from anywhere on your Wi-Fi.
+
+### 1. Personal Assistant Workspace (`~/.connect-ai/assistant/`, preserved across reinstalls)
+- **`SOUL.md` / `USER.md` / `MEMORY.md` / `HEARTBEAT.md`**: Persona, user preferences, long-term memory, and routine checklist
+- **`sessions/*.jsonl`**: Topic-based conversation history
+- **`plugins/*.mjs`**: Drop-in tool plugins auto-discovered at runtime
+- **Provider-agnostic**: Works offline with built-in ELDO tools out of the box, or connects to **Ollama**, **OpenAI**, and **OpenRouter**
+
+```bash
+npx sujin777/eldo assistant init
+npx sujin777/eldo assistant chat "브라우저 상태 확인해 줘"
+npx sujin777/eldo assistant memory add "Check YouTube comments every morning at 9am"
+npx sujin777/eldo assistant plugins
+npx sujin777/eldo assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
+```
+
+### 2. Smartphone Remote Control & Mobile Viewport
+```bash
+# Start PIN-protected Mobile PWA server (open the printed Phone LAN URL on your smartphone)
+npx sujin777/eldo mobile --port 8765
+
+# Launch ELDO browser in smartphone viewport mode (412x915 mobile UA)
+npx sujin777/eldo start "https://m.youtube.com" --mobile
+```
+
+### 3. Service Login, Multi-Account Profiles & Chrome Bookmark Import
+```bash
+npx sujin777/eldo auth status
+npx sujin777/eldo login youtube
+npx sujin777/eldo profile create work --desc "Work account"
+npx sujin777/eldo profile use work
+npx sujin777/eldo import list
+npx sujin777/eldo import bookmarks --browser chrome --all-profiles
+```
 
 <p align="center">
   <img src="docs/cli-preview.png" alt="ELDO CLI — 14 Autonomous AI Agents" width="100%" />
