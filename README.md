@@ -34,7 +34,7 @@
 <br />
 
 ```bash
-npx github:wonseokjung/eldo
+npx github:sujin777/eldo
 ```
 
 <p align="center">
@@ -88,18 +88,21 @@ npx github:wonseokjung/eldo
 
 ```bash
 # Preview team install (dry-run by default)
-npx github:wonseokjung/eldo hire --team solo-founder --dry-run
+npx github:sujin777/eldo hire --team solo-founder --dry-run
 
 # Hire into Claude Code, Antigravity, Codex, or Cursor
-npx github:wonseokjung/eldo hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
-npx github:wonseokjung/eldo hire --team browser-crew --yes   # All 7 Browser-Powered Agents
-npx github:wonseokjung/eldo hire --team studio --yes         # All 7 Studio Agents
-npx github:wonseokjung/eldo hire --all --yes                 # All 14 Agents
+npx github:sujin777/eldo hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
+npx github:sujin777/eldo hire --team browser-crew --yes   # All 7 Browser-Powered Agents
+npx github:sujin777/eldo hire --team studio --yes         # All 7 Studio Agents
+npx github:sujin777/eldo hire --all --yes                 # All 14 Agents
 
-# Ready-to-paste trigger prompts & environment check
-npx github:wonseokjung/eldo prompts --ready
-npx github:wonseokjung/eldo info marketer
-npx github:wonseokjung/eldo doctor
+# Ready-to-paste trigger prompts, lifecycle & live automation check
+npx github:sujin777/eldo prompts --ready
+npx github:sujin777/eldo info marketer
+npx github:sujin777/eldo update --dry-run
+npx github:sujin777/eldo remove marketer --dry-run
+npx github:sujin777/eldo doctor
+npx github:sujin777/eldo probe --json
 ```
 
 </details>
@@ -114,12 +117,15 @@ npx github:wonseokjung/eldo doctor
 </p>
 
 ```js
-import { discoverEldo, createEldoClient } from "./sdk/eldo-client.mjs";
+import { probeEldo, createEldoClient } from "./sdk/eldo-client.mjs";
 
-const status = discoverEldo();
-if (!status.running) process.exit(0);
+const status = await probeEldo();
+if (!status.reachable) process.exit(0);
 
-const eldo = createEldoClient();
+const eldo = createEldoClient({
+  retries: 2,
+  policy: { readOnly: false },
+});
 const { spaces } = await eldo.spaces();
 const { readyCount, total } = await eldo.crew();
 console.log({ readyCount, total, spaces });

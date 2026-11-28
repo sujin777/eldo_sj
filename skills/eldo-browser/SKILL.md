@@ -13,25 +13,36 @@ One browser for AI-native & autonomous companies. The human signs in once inside
 2. Open ELDO once — it installs its isolated Chromium engine and registers the local browser skill automatically.
 3. Hire any of the **14 open-source AI employees** with:
    ```bash
-   npx github:wonseokjung/eldo
+   eldo list
+   eldo probe --json
    ```
 
 ## Core Principles
 
 - **Official APIs first**: Use official CLIs or APIs when available (GitHub `gh`, Gmail, Drive, Slack). Use ELDO for real web apps without APIs.
-- **Human-in-the-loop safety**: Never type passwords, OTP codes, or payment card numbers. Pause and hand off to the human (`askHuman` / `handOff`) for logins, 2FA, CAPTCHAs, and final checkout confirmation.
+- **Human-in-the-loop safety**: Never type passwords, OTP codes, or payment card numbers. Pause and hand off to the human (`askHuman` / `handOff` / `waitForApproval`) for logins, 2FA, CAPTCHAs, and final checkout confirmation.
 - **Isolated Agent Spaces**: Always work in your own named `taskSpace`, never modify human-opened tabs, and finish cleanly (`task.finish({ keep: [] })`).
-- **Local-only security**: The ELDO Control Plane binds strictly to `127.0.0.1` with a `0600` per-machine bearer token.
+- **Local-only security**: The ELDO Control Plane binds strictly to `127.0.0.1` with a `0600` per-machine bearer token. Use `policy: { readOnly: true }` or `blockedPaths` when running read-only monitoring agents.
 
 ## Quick Local Control Plane SDK (`sdk/eldo-client.mjs`)
 
 ```js
-import { discoverEldo, createEldoClient } from "eldo/sdk";
+import { probeEldo, createEldoClient } from "eldo-ai/sdk";
 
-const info = discoverEldo();
-if (info.running) {
-  const eldo = createEldoClient();
+const status = await probeEldo();
+if (status.reachable) {
+  const eldo = createEldoClient({
+    retries: 2,
+    policy: { readOnly: false },
+  });
   const { spaces } = await eldo.spaces();
   console.log("Active AI agent spaces:", spaces.length);
+
+  // Resilient SSE subscription with CRLF handling and Last-Event-ID reconnect
+  const sub = await eldo.subscribe(
+    (ev) => console.log("Event:", ev.event, ev.data),
+    { reconnect: true, onError: (err) => console.error(err) },
+  );
+  // Later: await sub.close();
 }
 ```

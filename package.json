@@ -7,10 +7,10 @@
   "homepage": "https://eldobrowser.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wonseokjung/eldo.git"
+    "url": "https://github.com/sujin777/eldo.git"
   },
   "bugs": {
-    "url": "https://github.com/wonseokjung/eldo/issues"
+    "url": "https://github.com/sujin777/eldo/issues"
   },
   "keywords": [
     "eldo",
@@ -32,9 +32,16 @@
     "eldo-ai": "bin/eldo.mjs",
     "eldo": "bin/eldo.mjs"
   },
+  "types": "./sdk/eldo-client.d.ts",
   "exports": {
-    ".": "./sdk/eldo-client.mjs",
-    "./sdk": "./sdk/eldo-client.mjs",
+    ".": {
+      "types": "./sdk/eldo-client.d.ts",
+      "import": "./sdk/eldo-client.mjs"
+    },
+    "./sdk": {
+      "types": "./sdk/eldo-client.d.ts",
+      "import": "./sdk/eldo-client.mjs"
+    },
     "./registry": "./registry/employees.json"
   },
   "files": [
