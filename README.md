@@ -45,7 +45,7 @@ npx sujin777/eldo_sj
 
 By default, `setup` performs a **clean remove-and-reinstall** of disposable browser engine & extension caches while **preserving 100% of your personal data**:
 - **Cleaned & freshly reinstalled**: `engine/`, `bridge-ext/`, `theme-ext/`, `search-ext/`, launcher scripts (pass `--keep-engine` to skip re-downloading the engine)
-- **Strictly preserved**: `profile/` (cookies, logins, bookmarks, history), `profiles/` (multi-account profiles), `config.json`, `auth-state.json`, `routines.json`, and `~/.connect-ai/assistant/` (`USER.md`, `SOUL.md`, `MEMORY.md`, sessions, custom plugins)
+- **Strictly preserved**: `profile/` (cookies, logins, bookmarks, history), `profiles/` (multi-account profiles), `config.json`, `auth-state.json`, `routines.json`, and `~/.connect-ai/assistant/` (`USER.md`, `SOUL.md`, `MEMORY.md`, `calendar.json`, `voice/` speaker embedding & audit log, sessions, custom plugins)
 
 1. Downloads & extracts the codec-complete **ELDO Chromium engine** (Windows x64/arm64, macOS arm64/x64) into `~/.connect-ai/browser/engine`
 2. Prepares your isolated profile (`~/.connect-ai/browser/profile`) and Personal AI Assistant workspace (`~/.connect-ai/assistant`)
@@ -129,6 +129,10 @@ A gold-framed **"AI Working"** window appears while the AI clicks and types for 
 | Import all Chrome bookmarks into ELDO | `npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles` |
 | List local Chrome/Edge/Brave profiles | `npx sujin777/eldo_sj import list` |
 | Manage separate multi-account profiles | `npx sujin777/eldo_sj profile create work` · `profile use work` |
+| Start HTTPS Mobile PWA & Voice/Calendar Dashboard | `npx sujin777/eldo_sj mobile --port 8765 --https` |
+| Install & check SpeechBrain owner voice guard | `npx sujin777/eldo_sj voice setup` · `voice status` |
+| Manage calendar & bidirectional Google Calendar sync | `npx sujin777/eldo_sj calendar list` · `calendar sync` |
+| Run 21-platform monetization automation benchmark | `npx sujin777/eldo_sj benchmark` |
 | Close ELDO browser | `npx sujin777/eldo_sj stop` |
 | Check if everything is healthy | `npx sujin777/eldo_sj doctor` |
 | Browse all 14 AI Employees | `npx sujin777/eldo_sj list` |
@@ -162,14 +166,36 @@ npx sujin777/eldo_sj assistant plugins
 npx sujin777/eldo_sj assistant config --provider ollama --model llama3.2 --base-url http://127.0.0.1:11434/v1
 ```
 
-### 2. Smartphone Remote Control & Mobile Viewport
-```bash
-# Start PIN-protected Mobile PWA server (open the printed Phone LAN URL on your smartphone)
-npx sujin777/eldo_sj mobile --port 8765
-
-# Launch ELDO browser in smartphone viewport mode (412x915 mobile UA)
-npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
+#### Build a Drop-in Tool Plugin (10 Lines)
+Drop any `.mjs` file into `~/.connect-ai/assistant/plugins/my-tool.mjs` and it is auto-registered immediately:
+```js
+export default {
+  name: "today_brief",
+  description: "Returns today's date and a quick greeting.",
+  async run({ name = "Founder" } = {}) {
+    return { greeting: `Hello ${name}, ready to ship!`, date: new Date().toISOString() };
+  },
+};
 ```
+
+### 2. Smartphone Remote Control (HTTPS Mobile PWA) & Mobile Viewport
+```bash
+# Start PIN-protected HTTPS Mobile PWA + auto-managed SpeechBrain server (--https enables smartphone Wi-Fi mic)
+npx sujin777/eldo_sj mobile --port 8765 --https
+# On Windows, you can also run Run.bat (or Run.bat --https) to launch immediately in Ego Lite!
+```
+1. Open the printed **`Phone (Wi-Fi)` URL** on your smartphone browser (accept the local self-signed TLS prompt once when using `--https` to unlock smartphone microphone recording & PWA install).
+2. Enter the **6-digit PIN** to pair securely.
+3. Tap **Add to Home Screen** on iOS Safari / Android Chrome to use ELDO like a native mobile app:
+   - **💬 AI Assistant**: Topic-based chat, quick verified voice button (`🎙️`), memory, and plugins
+   - **🎙️ Voice & Calendar**: Owner voice enrollment/verification (`SpeechBrain ECAPA-TDNN`), 1-time dynamic challenge, calendar CRUD & Google Calendar sync
+   - **🌐 Browser**: Open desktop/mobile URLs in ELDO, search & launch imported Chrome bookmarks, view signed-in Google email & switch multi-account profiles
+   - **🧠 Memory & Settings**: Manage long-term `MEMORY.md`, LLM providers, and loaded plugins
+   - **✅ Approvals**: One-tap approve/reject for HITL login, 2FA, and checkout prompts
+4. Launch ELDO browser directly in smartphone viewport mode (`412x915` mobile UA):
+   ```bash
+   npx sujin777/eldo_sj start "https://m.youtube.com" --mobile
+   ```
 
 ### 3. Service Login, Google Email Display, Multi-Account Profiles & Chrome Bookmark Import
 ```bash
@@ -190,12 +216,12 @@ npx sujin777/eldo_sj benchmark
 
 Built into ELDO Browser & Mobile PWA (`🎙️ 음성·일정` tab and toolbar popup shortcut):
 
-1. **Enrollment**: Captures 5–10s 16kHz mono `.wav` via browser `getUserMedia` + Web Audio PCM encoder and stores a 192-dim **SpeechBrain ECAPA-TDNN** (`speechbrain/spkrec-ecapa-voxceleb`) speaker embedding locally in `~/.connect-ai/assistant/voice/`.
+1. **Enrollment**: Captures 5–10s 16kHz mono `.wav` via off-main-thread **`AudioWorklet`** + energy-based **VAD silence trimming** and stores a 192-dim **SpeechBrain ECAPA-TDNN** (`speechbrain/spkrec-ecapa-voxceleb`) speaker embedding locally in `~/.connect-ai/assistant/voice/`.
 2. **Gate 1 (Speaker Verification)**: Computes cosine similarity against the owner embedding; non-owner voices below threshold (default `0.35`, configurable) are **blocked immediately with HTTP 403** and logged to `audit.jsonl`.
 3. **Gate 2 (Replay-Attack Guard + Gemini Direct Audio + Calendar/Assistant)**:
-   - Enforces wake-word / date check (`엘도`, `eldo`, `오늘`) to mitigate audio replay attacks.
+   - Enforces wake-word / date check (`엘도`, `eldo`, `오늘`) plus an optional **single-use 2-digit dynamic spoken challenge** (with Korean number recognition) to defeat audio replay attacks.
    - Sends verified `.wav` bytes directly to **Gemini (`gemini-2.5-flash`)** for simultaneous transcription and calendar/browser command routing (with an automatic offline Korean intent parser fallback).
-   - Persists events in `~/.connect-ai/assistant/calendar.json` with 1-click **Google Calendar** links and `.ics` export.
+   - Persists events in `~/.connect-ai/assistant/calendar.json` with **Google Calendar API v3 bidirectional OAuth 2.0 sync** (`eldo calendar connect` / `sync`), 1-click Google Calendar links, and `.ics` export.
 
 ```bash
 npx sujin777/eldo_sj voice setup                  # Isolated ~/.connect-ai/voice-venv + ECAPA-TDNN warmup
@@ -204,7 +230,17 @@ npx sujin777/eldo_sj mobile --port 8765 --https   # HTTPS PWA (enables smartphon
 npx sujin777/eldo_sj calendar connect             # 1-command Google Calendar OAuth 2.0 bidirectional sync
 npx sujin777/eldo_sj calendar sync                # Pull remote Google events & push unsynced local events
 npx sujin777/eldo_sj calendar add "Team Sync" --date 2026-11-30 --time 15:00
+npx sujin777/eldo_sj calendar list
+npx sujin777/eldo_sj calendar delete "Team Sync"
 ```
+
+### 5. Hover-Reveal Top-Right Video Speed Controller (Built-in Browser Extension)
+
+Works automatically on **every HTML5 `<video>` website** (YouTube, Shorts, Netflix, Naver TV, Vimeo, X, Instagram, embedded iframes) via `assets/google-fix-ext/video-speed.js`:
+
+- **Auto-Hiding Hover UX**: Completely invisible (`opacity: 0`) during normal viewing; smoothly reveals **only when hovering the top-right corner of the video** and disappears the moment your cursor moves away.
+- **Fine-Grained `0.2x` Stepping**: `−` / `+` buttons adjust speed in **`0.2x` increments (`0.2x–4.0x`)**; click the center speed badge to reset to `1.0x` immediately.
+- **One-Click Presets & Shortcuts**: `0.5x` · `1x` · `1.25x` · `1.5x` · `2x` · `3x` buttons, fullscreen-safe Shadow DOM rendering, plus keyboard shortcuts (`[`: `-0.2x`, `]`: `+0.2x`, `\`: reset `1.0x`).
 
 <br />
 

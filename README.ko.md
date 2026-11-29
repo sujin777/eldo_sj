@@ -45,7 +45,7 @@ npx sujin777/eldo_sj
 
 `npx sujin777/eldo_sj setup` 실행 시 **기본으로 기존 프로그램/엔진/확장 캐시를 삭제한 뒤 깔끔하게 재설치**하며, **사용자의 개인정보는 절대 삭제하지 않고 100% 보존**합니다:
 - **삭제 후 새로 설치되는 항목**: `engine/`(Chromium 엔진), `bridge-ext/`, `theme-ext/`, `search-ext/`, 런처 스크립트 (`--keep-engine` 옵션으로 엔진 재다운로드 생략 가능)
-- **항상 보존되는 개인정보**: `profile/`(로그인 쿠키·즐겨찾기·방문기록), `profiles/`(멀티 계정 프로필), `config.json`, `auth-state.json`, `routines.json`, `~/.connect-ai/assistant/`(`USER.md`, `SOUL.md`, `MEMORY.md`, 대화 기록, 커스텀 플러그인)
+- **항상 보존되는 개인정보**: `profile/`(로그인 쿠키·즐겨찾기·방문기록), `profiles/`(멀티 계정 프로필), `config.json`, `auth-state.json`, `routines.json`, `~/.connect-ai/assistant/`(`USER.md`, `SOUL.md`, `MEMORY.md`, `calendar.json`, `voice/` 성문 벡터·감사 로그, 대화 기록, 커스텀 플러그인)
 
 1. 코덱 포함 **ELDO Chromium 엔진**(Windows x64/arm64, macOS arm64/x64)을 `~/.connect-ai/browser/engine`에 자동 다운로드 및 설치
 2. 전용 격리 프로필(`~/.connect-ai/browser/profile`) 및 개인 AI 비서 워크스페이스(`~/.connect-ai/assistant`) 자동 준비
@@ -131,6 +131,10 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
 | 크롬 즐겨찾기(북마크) 모두 ELDO로 가져오기 | `npx sujin777/eldo_sj import bookmarks --browser chrome --all-profiles` |
 | 내 PC에 설치된 브라우저·북마크 목록 보기 | `npx sujin777/eldo_sj import list` |
 | 회사/개인 계정 프로필 따로 만들기·바꾸기 | `npx sujin777/eldo_sj profile create work` · `profile use work` |
+| 스마트폰 원격 제어 & 음성·일정 대시보드 켜기 | `npx sujin777/eldo_sj mobile --port 8765 --https` |
+| 본인 목소리 인증(SpeechBrain) 설치·상태 확인 | `npx sujin777/eldo_sj voice setup` · `voice status` |
+| 일정 추가·조회 · Google 캘린더 양방향 동기화 | `npx sujin777/eldo_sj calendar list` · `calendar sync` |
+| 21종 실전 수익화 플랫폼 자동화 벤치마크 실행 | `npx sujin777/eldo_sj benchmark` |
 | ELDO 브라우저 끄기 | `npx sujin777/eldo_sj stop` |
 | 잘 설치됐는지 건강 검진하기 | `npx sujin777/eldo_sj doctor` |
 | AI 직원들 목록 구경하기 | `npx sujin777/eldo_sj list` |
@@ -182,17 +186,19 @@ export default {
 };
 ```
 
-### 2. 스마트폰에서 ELDO 브라우저 & AI 비서 사용하기 (Mobile PWA)
+### 2. 스마트폰에서 ELDO 브라우저 & AI 비서 사용하기 (Mobile PWA · HTTPS 지원)
 ```bash
-# 스마트폰 원격 서버 시작 (같은 Wi-Fi 스마트폰 주소 + 6자리 PIN 자동 출력)
-npx sujin777/eldo_sj mobile --port 8765
-# PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat 실행!
+# 스마트폰 원격 서버 + SpeechBrain 고속 검증 서버 통합 시작 (Wi-Fi 마이크용 --https 권장)
+npx sujin777/eldo_sj mobile --port 8765 --https
+# PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat (또는 Run.bat --https) 실행!
 ```
-1. 터미널에 출력된 **`Phone (Wi-Fi)` 주소**를 스마트폰 브라우저(Safari / Chrome)에서 엽니다.
+1. 터미널에 출력된 **`Phone (Wi-Fi)` 주소**를 스마트폰 브라우저(Safari / Chrome)에서 엽니다. (`--https` 사용 시 자체 서명 인증서 경고를 1회 수락하면 Wi-Fi 마이크 녹음과 PWA 설치가 모두 활성화됩니다.)
 2. 화면에 표시된 **6자리 PIN**으로 안전하게 페어링합니다 (무단 기기 접근 차단).
 3. iPhone Safari / Android Chrome의 **'홈 화면에 추가'**를 누르면 스마트폰 앱처럼 쓸 수 있습니다!
-   - **💬 AI 비서**: 스마트폰에서 토픽별 채팅·기억 저장·플러그인 실행
-   - **🌐 브라우저**: PC ELDO에서 URL 열기(데스크톱/모바일 화면 선택), 가져온 크롬 북마크 검색·원터치 열기, 로그인 상태 확인, 멀티 프로필 전환
+   - **💬 AI 비서**: 스마트폰에서 토픽별 채팅 · 빠른 음성 지시(`🎙️`) · 기억 저장 · 플러그인 실행
+   - **🎙️ 음성·일정**: 본인 목소리 등록·인증(`SpeechBrain ECAPA-TDNN`) · 1회용 동적 챌린지 · 일정 추가/삭제 · Google 캘린더 동기화
+   - **🌐 브라우저**: PC ELDO에서 URL 열기(데스크톱/모바일 화면 선택), 가져온 크롬 북마크 검색·원터치 열기, Google 이메일·로그인 상태 확인, 멀티 프로필 전환
+   - **🧠 기억·설정**: 장기 기억(`MEMORY.md`) 조회·저장, LLM 공급자 설정, 확장 플러그인 목록
    - **✅ 승인**: 로그인·2FA·결제 승인 요청을 스마트폰에서 원터치 승인/거절
 4. PC에서도 모바일 전용 화면(인스타그램·쓰레드·모바일 네이버 등)으로 열고 싶을 때:
    ```bash
@@ -227,12 +233,12 @@ npx sujin777/eldo_sj benchmark
 
 ELDO 브라우저 및 스마트폰 Mobile PWA(`🎙️ 음성·일정` 탭, 툴바 팝업 **「🎙️ 본인 음성 지시 · 일정 관리」**)에 **본인 목소리만 통과하는 3단계 화자 인증(Speaker Verification) 파이프라인**을 기본 내장했습니다.
 
-1. **사전 등록 (Enrollment)**: 브라우저에서 `navigator.mediaDevices.getUserMedia`로 16kHz 모노 `.wav` 음성을 5~10초 녹음 → **`SpeechBrain (ECAPA-TDNN, speechbrain/spkrec-ecapa-voxceleb)`** 모델이 192차원 성문 임베딩 벡터를 추출해 로컬(`~/.connect-ai/assistant/voice/`)에 안전하게 저장합니다.
-2. **1차 관문 (본인 화자 검증)**: 음성 지시 시 전송된 `.wav`의 코사인 유사도(기본 `0.35`, 조절 가능)를 계산해 **기준 미만(타인 목소리)이면 HTTP 403으로 즉시 차단**합니다.
+1. **사전 등록 (Enrollment)**: 브라우저에서 `AudioWorklet` + 에너지 기반 **VAD 무음 제거**로 16kHz 모노 `.wav` 음성을 5~10초 녹음 → **`SpeechBrain (ECAPA-TDNN, speechbrain/spkrec-ecapa-voxceleb)`** 모델이 192차원 성문 임베딩 벡터를 추출해 로컬(`~/.connect-ai/assistant/voice/`)에 안전하게 저장합니다.
+2. **1차 관문 (본인 화자 검증)**: 음성 지시 시 전송된 `.wav`의 코사인 유사도(기본 `0.35`, 조절 가능)를 계산해 **기준 미만(타인 목소리)이면 HTTP 403으로 즉시 차단**하고 `audit.jsonl`에 기록합니다.
 3. **2차 관문 (리플레이 공격 방어 + Gemini 오디오 직접 입력 + 일정·브라우저 실행)**:
-   - 호출어(`엘도`, `eldo`, `오늘` 또는 오늘 날짜) 검사로 녹음 파일 우회(Replay Attack)를 방지합니다.
+   - 호출어(`엘도`, `eldo`, `오늘` 또는 오늘 날짜) 및 선택형 **1회용 2자리 동적 숫자 챌린지**(한국어 발음 인식 포함)로 녹음 파일 우회(Replay Attack)를 방지합니다.
    - 통과된 `.wav`를 별도 STT 없이 **Gemini API(`gemini-2.5-flash`)에 직접 전달**해 일정 추가·조회·삭제 및 ELDO 브라우저·AI 비서 지시를 한 번에 실행합니다. (`GEMINI_API_KEY`가 없어도 로컬 한국어 일정 파서로 즉시 동작)
-   - 등록된 일정은 `~/.connect-ai/assistant/calendar.json`에 보존되며, **Google 캘린더 1클릭 등록 링크** 및 **`.ics` 내보내기**를 지원합니다.
+   - 등록된 일정은 `~/.connect-ai/assistant/calendar.json`에 보존되며, **Google Calendar API v3 양방향 OAuth 동기화(`eldo calendar connect` · `sync`)**, **1클릭 Google 캘린더 등록 링크**, **`.ics` 내보내기**를 지원합니다.
 
 ```bash
 # 1) SpeechBrain (ECAPA-TDNN) 독립 venv(~/.connect-ai/voice-venv) 설치 및 모델 워밍업
@@ -251,6 +257,14 @@ npx sujin777/eldo_sj calendar add "팀 미팅" --date 2026-11-30 --time 15:00
 npx sujin777/eldo_sj calendar list
 npx sujin777/eldo_sj calendar delete "팀 미팅"
 ```
+
+### 5. 영상 재생 속도 호버 조절 오버레이 (내장 브라우저 확장)
+
+YouTube, Shorts, 넷플릭스, 네이버 TV, 인강, X, Instagram 등 **모든 HTML5 `<video>` 웹사이트**에서 별도 확장 설치 없이 바로 동작합니다 (`assets/google-fix-ext/video-speed.js`):
+
+- **자동 숨김 호버 UX**: 평소에는 완전히 숨겨져(`opacity: 0`) 영상 시청을 방해하지 않으며, **영상 오른쪽 상단에 마우스를 올릴 때만** 나타나고 마우스가 벗어나면 즉시 사라집니다.
+- **세밀한 배속 조절**: `−` / `+` 버튼은 **`0.2x` 단위(`0.2x ~ 4.0x`)**로 조절되며, 중앙 배속 배지 클릭 시 `1.0x`로 즉시 초기화됩니다.
+- **원클릭 프리셋 & 단축키**: `0.5x` · `1x` · `1.25x` · `1.5x` · `2x` · `3x` 원클릭 버튼, 전체화면 모드 지원, 키보드 단축키(`[`: `-0.2x`, `]`: `+0.2x`, `\`: `1.0x` 초기화).
 
 <br />
 
@@ -297,7 +311,7 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
 - **Google 서비스 차단 수정 & 로그인 이메일 표시 + 팝업·영상 속도 조절 고도화**:
   - `ungoogled-chromium`의 `9oo91e.qjz9zk` 차단 링크를 실제 `google.com`(`myaccount`, `wallet`, `passwords`)으로 자동 리다이렉트하는 MV3 확장(`assets/google-fix-ext`) 내장
   - 로그인된 Google 이메일 자동 감지 및 표시(`eldo google`, `eldo auth status`, 브라우저 툴바 팝업, 모바일 UI) + 툴바 팝업에 **샴페인 골드 리빙 오라** 및 **「대시보드 ↗」** 원클릭 버튼 추가
-  - **영상 재생 속도 호버 조절 오버레이 (`video-speed.js`)**: YouTube 등 모든 HTML5 `<video>` 재생 시 영상 **우측 상단에 마우스를 올릴 때만 나타나고 마우스가 벗어나면 자동 숨김**되는 Shadow DOM 속도 조절 바(`−` / `1.0x` / `+` / `0.5x~3.0x` 프리셋 · 전체화면 대응 · 단축키 `[` `]` `\`) 내장
+  - **영상 재생 속도 호버 조절 오버레이 (`video-speed.js`)**: YouTube 등 모든 HTML5 `<video>` 재생 시 영상 **우측 상단에 마우스를 올릴 때만 나타나고 마우스가 벗어나면 자동 숨김**되는 Shadow DOM 속도 조절 바(`−`/`+` **`0.2x` 단위 · `0.2x~4.0x`**, `1.0x` 초기화, `0.5x~3.0x` 프리셋, 전체화면 대응, 단축키 `[` `]` `\`) 내장
 - **1·2단계 인증 · 멀티 프로필 · 크롬 즐겨찾기 전체 가져오기**:
   - 11개 주요 서비스 인증 레지스트리(`registry/services.json`), `eldo login`, `eldo auth status`
   - 멀티 계정 격리 프로필(`eldo profile create/use/list/delete`)
