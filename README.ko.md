@@ -328,9 +328,9 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - **P0 (스마트폰 HTTPS & 독립 venv 통합 기동)**: `sdk/eldo-tls.mjs` 로컬 SAN 자체 서명 HTTPS 인증서 자동 생성(`eldo mobile --https`로 Wi-Fi 스마트폰 마이크·PWA 허용), `~/.connect-ai/voice-venv` 독립 Python 가상환경 설치(`eldo voice setup`), `eldo mobile` 실행 시 SpeechBrain FastAPI 서버 자동 기동·종료 통합
   - **P1 (Google 캘린더 양방향 동기화 · AudioWorklet + VAD · 1회용 동적 챌린지)**: `sdk/eldo-gcal.mjs` Google Calendar API v3 OAuth 2.0 양방향 동기화(`eldo calendar connect` / `sync`), `assets/mobile-ui/pcm-worklet.js` AudioWorklet 녹음기 + 클라이언트/서버 에너지 기반 VAD 무음 제거, 1회용 2자리 동적 숫자 챌린지(한국어 발음 인식 포함) 리플레이 방어
   - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리(상단 원클릭 **「🤖 비서 호출 · 📅 일정 확인·수정 · 🎙️ 음성 지시」** 퀵바 + 일정 인라인 **`✏️ 수정` / `📋 등록·수정 확인`** + 확장 팝업 원클릭 호출 버튼 추가), CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 홈 워밍업·리다이렉트 내성·DOM 안정화 대기 적용으로 쿠팡·Amazon US 포함 **20/21 통과** 달성
-- **ELDO · 작업지시 & `Open Space` (넓은 작업공간 · 화면 분할 · PC 음성인식) 통합**:
-  - `ELDO · 작업실` 옆 브라우저 툴바에 전용 골드 마이크 아이콘(`ELDO · 작업지시`)과 `ELDO · 작업실` 헤더 내부 **`🎙️ 작업지시` · `◫ Open Space`** 원클릭 버튼 추가 (`Alt+Shift+C` 작업지시 / `Alt+Shift+O` Open Space)
-  - **상단 오른쪽 `◫ Open Space` 호버 바 (`open-space.js`) & 와이드 스튜디오 (`open-space.html`)**: Ego Lite의 우측 상단 Open Space처럼 모든 웹페이지 우측 상단 가장자리에 마우스를 올리면 나타나 **창 최대화(`⛶ 넓게`) · `◧ 70:30` / `◫ 50:50` 실제 좌우 듀얼 창 분할 · 공간별 탭 그룹 저장(`💼 업무`·`🎬 크리에이터`·`🔍 리서치`) · 넓은 자동저장 메모장 · 열린 탭 스위처**를 원클릭 제공
+- **ELDO · 작업지시 & `Open Space` (2x2 사각 바둑판 새 스페이스 생성 · PC 음성인식) 통합**:
+  - `ELDO · 작업실` 옆 브라우저 툴바에 전용 골드 마이크 아이콘(`ELDO · 작업지시`)과 **2x2 사각 바둑판(`⊞`) 아이콘(`ELDO · Open Space`)**을 나란히 배치 (`Alt+Shift+C` 작업지시 / `Alt+Shift+N` 새 스페이스)
+  - **`ELDO · Open Space` (`assets/open-space-ext`)**: Ego Lite 상단의 사각 바둑판 버튼처럼 클릭 시 **또 다른 독립 스페이스 창(이름 지정 · 스페이스 전환 · 창 닫기)**을 즉시 생성하고, `ELDO · 작업실` 헤더의 **`🎙️ 작업지시` · `◫ Open Space`** 버튼 및 와이드 스튜디오(`open-space.html`)와 연동
   - ELDO(ungoogled-chromium)에서도 100% 작동하는 **PC 마이크 16kHz WAV → Gemini 오디오 직접 음성인식**(`POST /api/voice/pc-command`) 및 선택형 SpeechBrain 본인 목소리 인증 통합, 자동화 테스트 **23종(`npm test`)** 전량 통과
 - **회사·외부(LTE/5G) 안전 원격 접속 (`Tailscale` 개인 HTTPS VPN 통합)**:
   - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원)

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ELDO · 새 스페이스</title>
+<style>
+  :root {
+    --bg: #0b0a09; --card: #161412; --card2: #1f1b17; --border: #2e271e;
+    --gold: #f4ce86; --amber: #d6892a; --text: #f8f5ee; --muted: #a69e92;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+  }
+  .wrap { width: 100%; max-width: 780px; }
+  .hero { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: var(--gold); }
+  .brand img { width: 28px; height: 28px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; }
+  input {
+    flex: 1; background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none;
+  }
+  input:focus { border-color: var(--amber); }
+  button {
+    background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0;
+    border-radius: 10px; padding: 11px 16px; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  button.sec { background: var(--card2); color: var(--gold); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 12px; }
+  .tile {
+    display: block; text-decoration: none; color: var(--text); background: var(--card2);
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600;
+  }
+  .tile:hover { border-color: var(--gold); background: #26211b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="brand"><img src="icons/32.png" alt="" /> <span id="spaceTitle">새 스페이스</span></div>
+    <button class="sec" id="anotherSpaceBtn">⊞ 또 다른 스페이스 추가</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <input id="goInput" placeholder="이 스페이스에서 열 주소 또는 Google 검색어를 입력하세요..." autofocus />
+      <button id="goBtn">열기 / 검색</button>
+    </div>
+    <div class="grid">
+      <a class="tile" href="https://www.google.com/">🔍 Google</a>
+      <a class="tile" href="https://www.youtube.com/">▶ YouTube</a>
+      <a class="tile" href="https://www.naver.com/">N 네이버</a>
+      <a class="tile" href="https://calendar.google.com/">📅 Google 캘린더</a>
+      <a class="tile" href="https://docs.google.com/">📄 Google Docs</a>
+      <a class="tile" href="https://www.coupang.com/">🛍️ 쿠팡</a>
+      <a class="tile" href="http://127.0.0.1:8765/">🤖 ELDO AI 대시보드</a>
+      <a class="tile" href="https://github.com/sujin777/eldo_sj">🐙 GitHub (eldo_sj)</a>
+    </div>
+  </div>
+</div>
+<script src="space-home.js"></script>
+</body>
+</html>

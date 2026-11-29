@@ -29,6 +29,7 @@ import { resolveEldoHome, discoverEldo, probeEldo } from "./eldo-client.mjs";
 
 const SDK_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const GOOGLE_FIX_SRC = join(SDK_ROOT, "assets", "google-fix-ext");
+const OPEN_SPACE_SRC = join(SDK_ROOT, "assets", "open-space-ext");
 
 export const ENGINE_PREFIX = "eldo-engine-";
 
@@ -175,7 +176,10 @@ const FIXED_SPAWN_STR =
 
 const BUGGY_EXTS_LINE = '  if (mode === "ext") exts.push(extDir);';
 const FIXED_EXTS_LINE =
-  '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX';
+  '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT';
+const PREV_GOOGLE_LINE = '  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX';
+const UPDATED_GOOGLE_LINE =
+  '  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT';
 
 /** Patch ELDO Workspace (`bridge-ext/panel.html` & `panel.js`) to show a small golden `🎙️ 작업지시` button right next to `ELDO · 작업실`. */
 export function patchBridgePanelWithCommandButton({ home } = {}) {
@@ -234,7 +238,7 @@ export function patchBridgePanelWithCommandButton({ home } = {}) {
   return { patched: htmlChanged || jsChanged, cmdExtId, cmdUrl, spaceUrl };
 }
 
-/** Install/refresh the ELDO · 작업지시 & Google Services Fix MV3 extension (PC voice, speed overlay, 9oo91e fix, Google email). */
+/** Install/refresh the ELDO · 작업지시, Open Space (2x2 Grid), and Google Services Fix MV3 extensions. */
 export function installGoogleFixExtension({ home } = {}) {
   const dir = resolveEldoHome(home);
   const dest = join(dir, "google-fix-ext");
@@ -244,8 +248,18 @@ export function installGoogleFixExtension({ home } = {}) {
     rmSync(dest, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
   } catch {}
   cpSync(GOOGLE_FIX_SRC, dest, { recursive: true });
+
+  let openSpacePath = null;
+  if (existsSync(OPEN_SPACE_SRC)) {
+    openSpacePath = join(dir, "open-space-ext");
+    try {
+      rmSync(openSpacePath, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
+    } catch {}
+    cpSync(OPEN_SPACE_SRC, openSpacePath, { recursive: true });
+  }
+
   const workspacePatch = patchBridgePanelWithCommandButton({ home: dir });
-  return { installed: true, path: dest, workspacePatch };
+  return { installed: true, path: dest, openSpacePath, workspacePatch };
 }
 
 /**
@@ -289,6 +303,10 @@ export function patchConnectAiBrowser({ connectAiHome } = {}) {
       src = src.replace(BUGGY_EXTS_LINE, FIXED_EXTS_LINE);
       changed = true;
       fixes.push("google-services-domain-and-email-ext");
+    } else if (!src.includes("ELDO-OPEN-SPACE-EXT") && src.includes(PREV_GOOGLE_LINE)) {
+      src = src.replace(PREV_GOOGLE_LINE, UPDATED_GOOGLE_LINE);
+      changed = true;
+      fixes.push("open-space-grid-ext");
     }
 
     if (changed) {
@@ -348,8 +366,8 @@ export function writeBrowserLauncher({ home, enginePath, cabBin, platform = proc
       'set "URL=%~1"',
       'if "%URL%"=="" set "URL=https://eldobrowser.com"',
     ];
-    const googleExt = join(dir, "google-fix-ext");
-    const extArg = existsSync(googleExt) ? ` --load-extension="${googleExt}"` : "";
+    const extList = [join(dir, "google-fix-ext"), join(dir, "open-space-ext")].filter((p) => existsSync(p));
+    const extArg = extList.length ? ` --load-extension="${extList.join(",")}"` : "";
     if (cabBin && existsSync(cabBin)) {
       lines.push(`node "${cabBin}" start --mode ext`);
       lines.push(`if errorlevel 1 (`);
