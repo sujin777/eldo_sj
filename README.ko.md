@@ -330,7 +330,7 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리(상단 원클릭 **「🤖 비서 호출 · 📅 일정 확인·수정 · 🎙️ 음성 지시」** 퀵바 + 일정 인라인 **`✏️ 수정` / `📋 등록·수정 확인`** + 확장 팝업 원클릭 호출 버튼 추가), CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 홈 워밍업·리다이렉트 내성·DOM 안정화 대기 적용으로 쿠팡·Amazon US 포함 **20/21 통과** 달성
 - **ELDO · 작업지시 & `Open Space` (2x2 사각 바둑판 새 스페이스 생성 · PC 음성인식) 통합**:
   - `ELDO · 작업실` 옆 브라우저 툴바에 전용 골드 마이크 아이콘(`ELDO · 작업지시`)과 **2x2 사각 바둑판(`⊞`) 아이콘(`ELDO · Open Space`)**을 나란히 배치 (`Alt+Shift+C` 작업지시 / `Alt+Shift+N` 새 스페이스)
-  - **`ELDO · Open Space` (`assets/open-space-ext`)**: Ego Lite 상단의 사각 바둑판 버튼처럼 클릭 시 **또 다른 독립 스페이스 창(이름 지정 · 스페이스 전환 · 창 닫기)**을 즉시 생성하고, `ELDO · 작업실` 헤더의 **`🎙️ 작업지시` · `◫ Open Space`** 버튼 및 와이드 스튜디오(`open-space.html`)와 연동
+  - **`ELDO · Open Space` (`assets/open-space-ext`)**: Ego Lite 상단의 사각 바둑판(`⊞`) 버튼처럼 클릭 시 팝업 없이 즉시 **`N Spaces` 전체 그리드 화면(`spaces-grid.html` · 실시간 창 썸네일 미리보기 + `+` 새 스페이스 카드 + 이름 변경/닫기)**이 열리며(`Alt+Shift+O` / `Alt+Shift+N`), Windows용 최소화 버튼 왼쪽 `⊞` 타이틀바 오버레이(`titlebar-spaces-btn.ps1`)도 함께 제공
   - ELDO(ungoogled-chromium)에서도 100% 작동하는 **PC 마이크 16kHz WAV → Gemini 오디오 직접 음성인식**(`POST /api/voice/pc-command`) 및 선택형 SpeechBrain 본인 목소리 인증 통합, 자동화 테스트 **23종(`npm test`)** 전량 통과
 - **회사·외부(LTE/5G) 안전 원격 접속 (`Tailscale` 개인 HTTPS VPN 통합)**:
   - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원)

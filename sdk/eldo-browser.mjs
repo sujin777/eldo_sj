@@ -193,8 +193,10 @@ export function patchBridgePanelWithCommandButton({ home } = {}) {
   }
 
   const cmdExtId = unpackedExtensionId(cmdExtDir);
+  const openSpaceExtDir = join(dir, "open-space-ext");
+  const openSpaceExtId = existsSync(openSpaceExtDir) ? unpackedExtensionId(openSpaceExtDir) : cmdExtId;
   const cmdUrl = `chrome-extension://${cmdExtId}/command-panel.html`;
-  const spaceUrl = `chrome-extension://${cmdExtId}/open-space.html`;
+  const spaceUrl = `chrome-extension://${openSpaceExtId}/spaces-grid.html`;
   let htmlChanged = false;
   let jsChanged = false;
 
@@ -230,7 +232,7 @@ export function patchBridgePanelWithCommandButton({ home } = {}) {
     js += spaceCode;
     jsChanged = true;
   } else if (!js.includes(spaceUrl)) {
-    js = js.replace(/chrome-extension:\/\/[a-p]{32}\/open-space\.html/, spaceUrl);
+    js = js.replace(/chrome-extension:\/\/[a-p]{32}\/(?:open-space|spaces-grid)\.html/, spaceUrl);
     jsChanged = true;
   }
   if (jsChanged) writeFileSync(panelJs, js, "utf8");

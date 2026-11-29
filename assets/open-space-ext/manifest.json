@@ -1,11 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "ELDO · Open Space (새 스페이스)",
-  "version": "1.3.2",
-  "description": "Ego Lite 상단 사각 바둑판(⊞) 버튼처럼 클릭하면 새로운 스페이스(독립 작업공간 창)를 만들어 주는 ELDO 확장입니다.",
+  "name": "ELDO · Open Space (스페이스 전환 · 새 스페이스)",
+  "version": "1.3.3",
+  "description": "Ego Lite처럼 ⊞ 버튼을 누르면 열려 있는 모든 스페이스 미리보기와 '+' 새 스페이스 생성 그리드 화면이 열립니다.",
   "permissions": [
     "tabs",
     "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
   ],
   "icons": {
     "16": "icons/16.png",
@@ -17,8 +20,7 @@
     "service_worker": "bg.js"
   },
   "action": {
-    "default_title": "ELDO · Open Space (새 스페이스 만들기)",
-    "default_popup": "popup.html",
+    "default_title": "ELDO · Spaces (⊞ 클릭하여 스페이스 전체보기 · 새 스페이스)",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",
@@ -27,6 +29,13 @@
     }
   },
   "commands": {
+    "open-spaces-grid": {
+      "suggested_key": {
+        "default": "Alt+Shift+O",
+        "mac": "Alt+Shift+O"
+      },
+      "description": "ELDO · Spaces 전체보기 그리드 열기"
+    },
     "new-space": {
       "suggested_key": {
         "default": "Alt+Shift+N",

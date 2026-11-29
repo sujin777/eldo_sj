@@ -1220,7 +1220,8 @@ test("ELDO Task Command icon/SidePanel extension, Workspace panel patch, and PC 
   assert.ok(existsSync(join(ext.path, "open-space.html")));
   assert.ok(!existsSync(join(ext.path, "open-space.js")));
   assert.ok(existsSync(join(ext.openSpacePath, "manifest.json")));
-  assert.ok(existsSync(join(ext.openSpacePath, "popup.html")));
+  assert.ok(existsSync(join(ext.openSpacePath, "spaces-grid.html")));
+  assert.ok(existsSync(join(ext.openSpacePath, "spaces-grid.js")));
   assert.ok(existsSync(join(ext.openSpacePath, "space-home.html")));
   assert.ok(existsSync(join(ext.openSpacePath, "icons", "32.png")));
   assert.ok(existsSync(join(ext.path, "icons", "32.png")));
@@ -1229,12 +1230,13 @@ test("ELDO Task Command icon/SidePanel extension, Workspace panel patch, and PC 
   assert.equal(manifest.side_panel?.default_path, "command-panel.html");
   assert.ok(!manifest.content_scripts.some((c) => c.js?.includes("open-space.js")));
   const gridManifest = JSON.parse(readFileSync(join(ext.openSpacePath, "manifest.json"), "utf8"));
-  assert.equal(gridManifest.name, "ELDO · Open Space (새 스페이스)");
+  assert.equal(gridManifest.name, "ELDO · Open Space (스페이스 전환 · 새 스페이스)");
+  assert.equal(gridManifest.action?.default_popup, undefined);
   assert.equal(ext.workspacePatch?.patched, true);
   assert.match(readFileSync(join(bridgeDir, "panel.html"), "utf8"), /id="eldoCmdBtn"/);
   assert.match(readFileSync(join(bridgeDir, "panel.html"), "utf8"), /id="eldoSpaceBtn"/);
   assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /command-panel\.html/);
-  assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /open-space\.html/);
+  assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /spaces-grid\.html/);
 
   const srv = await startMobileServer({
     host: "127.0.0.1",
