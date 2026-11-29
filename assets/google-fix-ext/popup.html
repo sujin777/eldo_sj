@@ -31,6 +31,13 @@
   .acct-label { font-size: 11px; color: #a69e92; margin-bottom: 4px; }
   .acct-email { font-size: 15px; font-weight: 700; color: #f4ce86; word-break: break-all; }
   .acct-sub { font-size: 11px; color: #a69e92; margin-top: 4px; }
+  .quick-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .qbtn {
+    display: block; text-align: center; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700;
+    text-decoration: none; background: #1f1b17; color: #f4ce86; border: 1px solid rgba(244,206,134,.38); cursor: pointer;
+  }
+  .qbtn.primary { background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0; }
+  .qbtn:hover { filter: brightness(1.08); }
   .list { background: #161412; border: 1px solid #2e271e; border-radius: 12px; overflow: hidden; }
   .svc {
     display: flex; align-items: center; justify-content: space-between; padding: 11px 12px;
@@ -59,6 +66,12 @@
     <div class="acct-label">로그인된 Google 계정</div>
     <div class="acct-email" id="acctEmail">미로그인</div>
     <div class="acct-sub" id="acctSub">Google 계정으로 로그인하면 이메일이 자동으로 표시됩니다.</div>
+  </div>
+
+  <div class="quick-bar">
+    <a class="qbtn primary svc" data-url="http://127.0.0.1:8765/#chat" href="#">🤖 비서 호출</a>
+    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#calendar" href="#">📅 일정 확인</a>
+    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#voice" href="#">🎙️ 음성 지시</a>
   </div>
 
   <div class="list">

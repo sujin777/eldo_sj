@@ -2,6 +2,30 @@ let currentTopic = "general";
 let activeRec = null;
 let currentChallenge = null;
 let dynamicChallengeEnabled = false;
+let cachedCalendarEvents = [];
+let editingCalId = null;
+
+function callAssistantNow() {
+  switchTab("chat");
+  const inp = document.getElementById("chatInput");
+  if (inp) {
+    inp.focus();
+    inp.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+async function openCalendarReview() {
+  switchTab("voice");
+  await checkCalendarChanges();
+  const card = document.getElementById("calendarCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function openVoiceNow() {
+  switchTab("voice");
+  const btn = document.getElementById("cmdVoiceBtn");
+  if (btn) btn.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -583,31 +607,121 @@ async function loadVoiceAndCalendar() {
 }
 
 function renderCalendarList(events) {
+  cachedCalendarEvents = Array.isArray(events) ? events : [];
   const el = document.getElementById("calendarList");
-  if (!events.length) {
-    el.innerHTML = '<div class="sub">등록된 일정이 없습니다. 위 폼이나 본인 음성으로 일정을 추가해 보세요.</div>';
+  if (!cachedCalendarEvents.length) {
+    el.innerHTML = '<div class="sub">등록된 일정이 없습니다. 위 폼이나 본인 음성으로 일정을 등록해 보세요.</div>';
     return;
   }
-  el.innerHTML = events
-    .map(
-      (e) =>
-        '<div class="item"><div style="min-width:0;flex:1;"><div><strong>' +
+  el.innerHTML = cachedCalendarEvents
+    .map((e) => {
+      const isEditing = editingCalId === e.id;
+      const updatedTag = e.updatedAt
+        ? ' <span class="pill warn" style="font-size:10px;">수정됨 ' + esc(e.updatedAt.replace("T", " ").slice(5, 16)) + "</span>"
+        : "";
+      const editForm = isEditing
+        ? '<div class="cal-edit-box">' +
+          '<div class="row" style="margin-bottom:6px;">' +
+          '<input id="editTitle" value="' + esc(e.title) + '" placeholder="일정 제목" style="flex:2;min-width:140px;" />' +
+          '<input id="editDate" type="date" value="' + esc(e.date) + '" style="flex:1;min-width:120px;" />' +
+          '<input id="editTime" type="time" value="' + esc(e.startTime || "") + '" style="width:105px;" />' +
+          "</div>" +
+          '<div class="row">' +
+          '<input id="editLocation" value="' + esc(e.location || "") + '" placeholder="장소" style="flex:1;" />' +
+          '<input id="editNotes" value="' + esc(e.notes || "") + '" placeholder="메모" style="flex:1;" />' +
+          '<button class="sm" onclick="saveEditCal(\'' + esc(e.id) + '\')">💾 수정 저장</button>' +
+          '<button class="sec sm" onclick="cancelEditCal()">취소</button>' +
+          "</div></div>"
+        : "";
+      return (
+        '<div class="item" style="flex-direction:column;align-items:stretch;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<div style="min-width:0;flex:1;"><div><strong>' +
         esc(e.title) +
         "</strong>" +
         (e.googleEventId ? ' <span class="pill ok" style="font-size:10px;">G-Sync</span>' : "") +
+        updatedTag +
         '</div><div class="sub">📅 ' +
         esc(e.date) +
         (e.startTime ? " " + esc(e.startTime) : "") +
         (e.location ? " · 📍 " + esc(e.location) : "") +
+        (e.notes ? " · 📝 " + esc(e.notes) : "") +
         " · " +
         esc(e.source || "manual") +
-        '</div></div><div class="row"><button class="sec sm" onclick="openBm(\'' +
-        esc(e.googleCalendarUrl) +
-        '\')">Google ↗</button><button class="danger sm" onclick="deleteCalItem(\'' +
-        esc(e.id) +
-        '\')">삭제</button></div></div>',
-    )
+        '</div></div><div class="row">' +
+        '<button class="sec sm" onclick="startEditCal(\'' + esc(e.id) + '\')">✏️ 수정</button>' +
+        '<button class="sec sm" onclick="openBm(\'' + esc(e.googleCalendarUrl) + '\')">Google ↗</button>' +
+        '<button class="danger sm" onclick="deleteCalItem(\'' + esc(e.id) + '\')">삭제</button>' +
+        "</div></div>" +
+        editForm +
+        "</div>"
+      );
+    })
     .join("");
+}
+
+function startEditCal(id) {
+  editingCalId = id;
+  renderCalendarList(cachedCalendarEvents);
+}
+
+function cancelEditCal() {
+  editingCalId = null;
+  renderCalendarList(cachedCalendarEvents);
+}
+
+async function saveEditCal(id) {
+  const res = await api("/api/calendar/update", {
+    method: "POST",
+    body: JSON.stringify({
+      id,
+      title: document.getElementById("editTitle").value.trim(),
+      date: document.getElementById("editDate").value,
+      startTime: document.getElementById("editTime").value,
+      location: document.getElementById("editLocation").value.trim(),
+      notes: document.getElementById("editNotes").value.trim(),
+    }),
+  });
+  editingCalId = null;
+  await checkCalendarChanges(res.ok ? "✅ 일정 수정 저장 완료!" : "⚠️ 수정 실패: " + (res.error || ""));
+}
+
+async function checkCalendarChanges(bannerNote = "") {
+  const cal = await api("/api/calendar");
+  const events = cal.events || [];
+  renderCalendarList(events);
+  const box = document.getElementById("calReviewBox");
+  if (!box) return;
+  const editedCount = events.filter((e) => Boolean(e.updatedAt)).length;
+  const lines = [
+    (bannerNote ? bannerNote + "\n" : "") +
+      "📋 일정 확인 결과: 총 " +
+      events.length +
+      "건 (수정 이력 있는 일정 " +
+      editedCount +
+      "건)",
+  ];
+  if (!events.length) {
+    lines.push("• 현재 등록된 일정이 없습니다.");
+  } else {
+    for (const e of events) {
+      const tsNote = e.updatedAt
+        ? "수정 " + e.updatedAt.replace("T", " ").slice(0, 16)
+        : "등록 " + (e.createdAt || "").replace("T", " ").slice(0, 16);
+      lines.push(
+        "• [" +
+          e.date +
+          (e.startTime ? " " + e.startTime : "") +
+          "] " +
+          e.title +
+          (e.location ? " (" + e.location + ")" : "") +
+          " — " +
+          tsNote,
+      );
+    }
+  }
+  box.textContent = lines.join("\n");
+  box.classList.add("show");
 }
 
 async function saveVoiceCfg() {
@@ -764,12 +878,15 @@ async function addCalendarManual() {
       date: document.getElementById("calDate").value,
       startTime: document.getElementById("calTime").value,
       location: document.getElementById("calLocation").value.trim(),
+      notes: (document.getElementById("calNotes")?.value || "").trim(),
       source: "browser-ui",
     }),
   });
   document.getElementById("calTitle").value = "";
   document.getElementById("calLocation").value = "";
+  if (document.getElementById("calNotes")) document.getElementById("calNotes").value = "";
   await loadVoiceAndCalendar();
+  await checkCalendarChanges("✅ 새 일정이 등록되었습니다!");
 }
 
 async function deleteCalItem(id) {
@@ -813,5 +930,7 @@ async function refreshAll() {
   }
   await refreshAll();
   if (location.hash === "#voice") switchTab("voice");
+  else if (location.hash === "#calendar") await openCalendarReview();
+  else if (location.hash === "#chat") callAssistantNow();
   setInterval(loadStatus, 10000);
 })();

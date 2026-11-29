@@ -8,7 +8,8 @@
       "categoryKo": "이커머스·소싱",
       "name": "Coupang",
       "nameKo": "쿠팡 (Coupang)",
-      "url": "https://www.coupang.com/np/search?q=노트북+거치대",
+      "warmupUrl": "https://www.coupang.com/",
+      "url": "https://www.coupang.com/np/search?component=&q=%EB%85%B8%ED%8A%B8%EB%B6%81+%EA%B1%B0%EC%B9%98%EB%8C%80&channel=user",
       "requiresLogin": false,
       "hintKo": "상품명·가격·로켓배송·리뷰 수 수집"
     },
@@ -18,7 +19,7 @@
       "categoryKo": "이커머스·소싱",
       "name": "Amazon US Best Sellers",
       "nameKo": "Amazon US 베스트셀러",
-      "url": "https://www.amazon.com/Best-Sellers/zgbs",
+      "url": "https://www.amazon.com/gp/bestsellers",
       "requiresLogin": false,
       "hintKo": "베스트셀러 상품명·달러 가격 수집"
     },

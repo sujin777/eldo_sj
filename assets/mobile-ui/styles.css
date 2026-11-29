@@ -15,6 +15,27 @@ header {
   padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(11,10,9,.94);
   position: sticky; top: 0; z-index: 20;
 }
+.quick-dock {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  padding: 8px 14px; background: #12100e; border-bottom: 1px solid var(--border);
+  position: sticky; top: 49px; z-index: 19;
+}
+.quick-dock button {
+  padding: 8px 6px; font-size: 12px; border-radius: 10px;
+  background: var(--card2); color: var(--gold); border: 1px solid rgba(244,206,134,.32);
+}
+.quick-dock button.primary-call {
+  background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0; font-weight: 800;
+}
+.cal-edit-box {
+  background: var(--card2); border: 1px solid rgba(244,206,134,.45); border-radius: 10px;
+  padding: 10px; margin-top: 8px;
+}
+.cal-review-box {
+  background: rgba(244,206,134,.08); border: 1px solid rgba(244,206,134,.35); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; display: none;
+}
+.cal-review-box.show { display: block; }
 .brand { font-weight: 800; letter-spacing: .06em; color: var(--gold); font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--card2); color: var(--gold); border: 1px solid var(--border); }
 .pill.ok { color: var(--ok); border-color: rgba(52,211,153,.35); }

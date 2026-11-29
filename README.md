@@ -250,12 +250,12 @@ Works automatically on **every HTML5 `<video>` website** (YouTube, Shorts, Netfl
 ## 21-Platform Monetization Automation Benchmark (`2026-11-29`)
 
 Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`, zero CAPTCHA/WAF bypassing):  
-**Summary: `18 / 21 PASS` · `1 BLOCKED_CHALLENGE` (respectfully stopped) · `2 ERROR`**
+**Summary: `20 / 21 PASS` · `1 BLOCKED_CHALLENGE` (respectfully stopped) · `0 ERROR`**
 
 | # | Category | Platform | Result | Latency(ms) | Notes |
 | :--- | :--- | :--- | :--- | ---: | :--- |
-| 1 | E-commerce | **Coupang** | ⚠️ Error | 4834 | Empty initial render (0 chars) |
-| 2 | E-commerce | **Amazon US Best Sellers** | ⚠️ Error | 522 | `net::ERR_ABORTED` on initial navigation |
+| 1 | E-commerce | **Coupang** | ✅ Pass | 7306 | Homepage warmup + encoded URL + DOM settle (256 chars · 3 links) |
+| 2 | E-commerce | **Amazon US Best Sellers** | ✅ Pass | 4017 | Canonical `/gp/bestsellers` (8,221 chars · 366 links) |
 | 3 | E-commerce | **Naver DataLab Shopping** | ✅ Pass | 3756 | 1,287 chars · 272 links |
 | 4 | E-commerce | **Google Trends KR** | ✅ Pass | 4555 | 1,882 chars · 11 links |
 | 5 | Creator & SNS | **YouTube Studio** | ✅ Pass | 3634 | Logged-in session access (13 links) |
@@ -290,7 +290,7 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 - **Owner-Only Voice Guard (`SpeechBrain ECAPA-TDNN`), Gemini Direct Audio & Full P0–P2 Hardening**:
   - **P0**: Local SAN self-signed HTTPS TLS (`sdk/eldo-tls.mjs`, `eldo mobile --https` for smartphone Wi-Fi `getUserMedia` mic + PWA), isolated `~/.connect-ai/voice-venv` Python setup (`eldo voice setup`), and unified auto-managed SpeechBrain FastAPI lifecycle inside `eldo mobile`
   - **P1**: Bidirectional Google Calendar API v3 OAuth 2.0 sync (`sdk/eldo-gcal.mjs`, `eldo calendar connect` / `sync`), off-main-thread `AudioWorklet` recorder (`assets/mobile-ui/pcm-worklet.js`) + client/server energy-based VAD silence trimming, and single-use 2-digit spoken dynamic anti-replay challenge (with Korean number matching)
-  - **P2**: Modularized Mobile UI static assets (`assets/mobile-ui/`), modularized CLI handlers (`bin/commands/voice-calendar.mjs`), SPA DOM stabilization polling + `ERR_ABORTED` retry in `sdk/eldo-benchmark.mjs`
+  - **P2**: Modularized Mobile UI static assets (`assets/mobile-ui/`, adding top **1-click Assistant Call / Calendar Review & Edit / Voice Command** dock, inline `✏️ Edit` + `📋 Review Changes` calendar panel & toolbar popup buttons), modularized CLI handlers (`bin/commands/voice-calendar.mjs`), and homepage warmup + redirect-tolerant DOM settle in `sdk/eldo-benchmark.mjs` raising live benchmark pass rate to **20/21 PASS** (Coupang & Amazon US fixed)
 - **Office / LTE Remote Access (`Tailscale` Private HTTPS VPN)**: Added `sdk/eldo-tunnel.mjs` & `bin/commands/remote.mjs` (`eldo remote setup|status|login|connect|off`, `eldo mobile --tailscale`, `Run.bat --tailscale`) exposing your home PC over trusted private HTTPS (`https://<pc>.ts.net`), backed by **22 passing automated tests**
 
 </details>

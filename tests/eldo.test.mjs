@@ -992,18 +992,34 @@ test("Owner Voice Guard (SpeechBrain ECAPA-TDNN pipeline), Replay-Attack defense
     assert.equal(calJson.count, 1);
     assert.match(calJson.events[0].title, /팀 미팅/);
 
+    // Verify Calendar Edit API (/api/calendar/update) updates title & sets updatedAt
+    const updRes = await fetch(`${base}/api/calendar/update`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ id: calJson.events[0].id, title: "팀 미팅 (수정됨)", location: "회의실 A" }),
+    });
+    assert.equal(updRes.status, 200);
+    const updJson = await updRes.json();
+    assert.equal(updJson.ok, true);
+    assert.equal(updJson.event.title, "팀 미팅 (수정됨)");
+    assert.equal(updJson.event.location, "회의실 A");
+    assert.ok(updJson.event.updatedAt);
+
     const icsRes = await fetch(`${base}/api/calendar.ics`, { headers: { cookie } });
     assert.equal(icsRes.status, 200);
-    assert.match(await icsRes.text(), /SUMMARY:팀 미팅/);
+    assert.match(await icsRes.text(), /SUMMARY:팀 미팅 \(수정됨\)/);
 
-    // Verify Browser HTML & modular static assets render SpeechBrain Voice Guard & AudioWorklet
+    // Verify Browser HTML & modular static assets render SpeechBrain Voice Guard, AudioWorklet, Assistant Call & Calendar Review UI
     const html = await (await fetch(`${base}/`)).text();
     assert.match(html, /SpeechBrain ECAPA-TDNN/);
     assert.match(html, /tab-voice/);
+    assert.match(html, /callAssistantNow/);
+    assert.match(html, /checkCalendarChanges/);
     const workletJs = await (await fetch(`${base}/assets/pcm-worklet.js`)).text();
     assert.match(workletJs, /AudioWorkletProcessor/);
     const appJs = await (await fetch(`${base}/assets/app.js`)).text();
     assert.match(appJs, /trimSilencePcm/);
+    assert.match(appJs, /saveEditCal/);
   } finally {
     await srv.close();
     rmSync(tmpRoot, { recursive: true, force: true });

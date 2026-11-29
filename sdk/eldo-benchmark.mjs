@@ -142,24 +142,40 @@ for (const item of items) {
   const t0 = Date.now();
   let lastErr = null;
   let obs = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await page.goto(item.url);
-      await page.waitForTimeout(Math.min(waitMs, 1600));
+  try {
+    if (item.warmupUrl) {
+      try {
+        await page.goto(item.warmupUrl);
+        await page.waitForTimeout(1600);
+      } catch {}
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await page.goto(item.url);
+      } catch (e) {
+        const msg = String(e?.message || e).split("\\n")[0];
+        if (!/ERR_ABORTED|Navigation interrupted/i.test(msg)) {
+          lastErr = msg;
+          break;
+        }
+        // Redirects (e.g., Amazon /Best-Sellers -> /gp/bestsellers) may emit ERR_ABORTED even as target loads
+        await page.waitForTimeout(1800);
+      }
+      await page.waitForTimeout(Math.min(waitMs, 1800));
       const deadline = Date.now() + settleTimeoutMs;
       obs = await snapshotDom();
-      // Poll briefly for SPA / hydrated DOM stabilization without bypassing any WAF/challenge
       while (Date.now() < deadline && obs.textLength < 80) {
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(650);
         obs = await snapshotDom();
       }
-      lastErr = null;
-      break;
-    } catch (e) {
-      lastErr = String(e?.message || e).split("\\n")[0];
-      if (!/ERR_ABORTED|Navigation interrupted/i.test(lastErr)) break;
-      await page.waitForTimeout(800);
+      if (obs && obs.textLength >= 40) {
+        lastErr = null;
+        break;
+      }
+      if (attempt === 0) await page.waitForTimeout(1200);
     }
+  } catch (e) {
+    lastErr = String(e?.message || e).split("\\n")[0];
   }
   out.push({ id: item.id, ms: Date.now() - t0, obs, error: lastErr });
 }

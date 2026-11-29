@@ -274,12 +274,12 @@ YouTube, Shorts, 넷플릭스, 네이버 TV, 인강, X, Instagram 등 **모든 H
 ## 21종 실전 수익화 자동화 플랫폼 실측 테스트 결과 (`2026-11-29`)
 
 Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCHA 우회 없이 정직하게 실행) 기준 실측 결과입니다.  
-**요약: `18 / 21 통과` · `1건 보안 확인 감지(우회 금지)` · `2건 초기 로드 오류`**
+**요약: `20 / 21 통과` · `1건 보안 확인 감지(우회 금지)` · `0건 오류`**
 
 | # | 분류 | 플랫폼 | 결과 | 응답(ms) | 실측 비고 |
 | :--- | :--- | :--- | :--- | ---: | :--- |
-| 1 | 이커머스·소싱 | **쿠팡 (Coupang)** | ⚠️ 오류 | 4834 | 초기 응답 0자 (보안/렌더 지연) |
-| 2 | 이커머스·소싱 | **Amazon US 베스트셀러** | ⚠️ 오류 | 522 | `net::ERR_ABORTED` (초기 네비게이션 중단) |
+| 1 | 이커머스·소싱 | **쿠팡 (Coupang)** | ✅ 통과 | 7306 | 정상 수집 (`쿠팡!`, 홈 워밍업 + 인코딩 URL + DOM 안정화, 256자 · 링크 3개) |
+| 2 | 이커머스·소싱 | **Amazon US 베스트셀러** | ✅ 통과 | 4017 | 정상 수집 (`Amazon.com Best Sellers`, 8,221자 · 링크 366개) |
 | 3 | 이커머스·소싱 | **네이버 데이터랩 쇼핑인사이트** | ✅ 통과 | 3756 | 정상 수집 (1,287자 · 링크 272개) |
 | 4 | 이커머스·소싱 | **Google Trends KR** | ✅ 통과 | 4555 | 정상 수집 (1,882자 · 링크 11개) |
 | 5 | 크리에이터·SNS·블로그 | **YouTube Studio** | ✅ 통과 | 3634 | 로그인 세션 정상 접근 (링크 13개) |
@@ -327,7 +327,7 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
 - **본인 목소리 보안 인증 (`SpeechBrain ECAPA-TDNN`) · Gemini 오디오 · 일정 관리 & P0~P2 고도화**:
   - **P0 (스마트폰 HTTPS & 독립 venv 통합 기동)**: `sdk/eldo-tls.mjs` 로컬 SAN 자체 서명 HTTPS 인증서 자동 생성(`eldo mobile --https`로 Wi-Fi 스마트폰 마이크·PWA 허용), `~/.connect-ai/voice-venv` 독립 Python 가상환경 설치(`eldo voice setup`), `eldo mobile` 실행 시 SpeechBrain FastAPI 서버 자동 기동·종료 통합
   - **P1 (Google 캘린더 양방향 동기화 · AudioWorklet + VAD · 1회용 동적 챌린지)**: `sdk/eldo-gcal.mjs` Google Calendar API v3 OAuth 2.0 양방향 동기화(`eldo calendar connect` / `sync`), `assets/mobile-ui/pcm-worklet.js` AudioWorklet 녹음기 + 클라이언트/서버 에너지 기반 VAD 무음 제거, 1회용 2자리 동적 숫자 챌린지(한국어 발음 인식 포함) 리플레이 방어
-  - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리, CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 SPA DOM 안정화 대기 폴링 및 `ERR_ABORTED` 재시도 추가
+  - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리(상단 원클릭 **「🤖 비서 호출 · 📅 일정 확인·수정 · 🎙️ 음성 지시」** 퀵바 + 일정 인라인 **`✏️ 수정` / `📋 등록·수정 확인`** + 확장 팝업 원클릭 호출 버튼 추가), CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 홈 워밍업·리다이렉트 내성·DOM 안정화 대기 적용으로 쿠팡·Amazon US 포함 **20/21 통과** 달성
 - **회사·외부(LTE/5G) 안전 원격 접속 (`Tailscale` 개인 HTTPS VPN 통합)**:
   - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원, 자동화 테스트 **22종(`npm test`)** 전량 통과)
 

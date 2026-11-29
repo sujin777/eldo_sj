@@ -40,11 +40,12 @@ import {
   startVoiceGuardService,
   listCalendarEvents,
   addCalendarEvent,
+  updateCalendarEvent,
   deleteCalendarEvent,
   exportCalendarIcs,
   syncCalendarWithGoogle,
 } from "./eldo-voice.mjs";
-import { getGoogleCalendarStatus, disconnectGoogleCalendar } from "./eldo-gcal.mjs";
+import { getGoogleCalendarStatus, disconnectGoogleCalendar, updateGoogleCalendarEvent } from "./eldo-gcal.mjs";
 import { ensureLocalTlsCert } from "./eldo-tls.mjs";
 import { startTailscaleServe, startCloudflareTunnel } from "./eldo-tunnel.mjs";
 
@@ -440,6 +441,26 @@ export async function startMobileServer({
       if (pathname === "/api/calendar" && req.method === "POST") {
         const body = await readJsonBody(req);
         sendJson(res, 200, addCalendarEvent(body, { assistantHome: ws.dir }));
+        return;
+      }
+
+      if ((pathname === "/api/calendar/update" && req.method === "POST") || (pathname === "/api/calendar" && req.method === "PUT")) {
+        const body = await readJsonBody(req);
+        const id = String(body.id || "").trim();
+        const patch = {};
+        for (const k of ["title", "date", "startTime", "endTime", "location", "notes"]) {
+          if (body[k] !== undefined) patch[k] = String(body[k]).trim();
+        }
+        const updated = updateCalendarEvent(id, patch, { assistantHome: ws.dir });
+        if (updated.ok && updated.event?.googleEventId && getGoogleCalendarStatus({ assistantHome: ws.dir, connectAiHome }).connected) {
+          try {
+            await updateGoogleCalendarEvent(updated.event.googleEventId, updated.event, { assistantHome: ws.dir, connectAiHome });
+            updated.googleSynced = true;
+          } catch (err) {
+            updated.googleSyncError = err?.message || String(err);
+          }
+        }
+        sendJson(res, updated.ok ? 200 : 404, updated);
         return;
       }
 

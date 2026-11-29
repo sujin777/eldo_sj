@@ -16,6 +16,12 @@
   <span class="pill" id="browserBadge">확인 중...</span>
 </header>
 
+<div class="quick-dock">
+  <button class="primary-call" onclick="callAssistantNow()">🤖 비서 호출</button>
+  <button onclick="openCalendarReview()">📅 일정 확인·수정</button>
+  <button onclick="openVoiceNow()">🎙️ 음성 지시</button>
+</div>
+
 <main>
   <!-- Tab 1: AI Assistant -->
   <section id="tab-chat" class="panel active">
@@ -95,16 +101,18 @@
       <div id="voiceGateResult"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="calendarCard">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-        <h3 style="margin:0;">📅 일정 관리 (ELDO · Google 캘린더 양방향 연동)</h3>
+        <h3 style="margin:0;">📅 일정 관리 (등록 · 수정 · 확인)</h3>
         <div class="row">
           <span class="pill" id="gcalBadge">로컬 모드</span>
+          <button class="sm" onclick="checkCalendarChanges()">📋 등록·수정 확인</button>
           <button class="sec sm" onclick="syncGoogleCal()">🔄 Google 동기화</button>
           <button class="sec sm" onclick="openBm('https://calendar.google.com/')">Google ↗</button>
           <a class="pill" href="/api/calendar.ics" download="eldo-calendar.ics" style="text-decoration:none;">⬇ .ics</a>
         </div>
       </div>
+      <div id="calReviewBox" class="cal-review-box"></div>
       <div id="gcalSyncMsg" class="sub" style="margin-bottom:8px;"></div>
       <div class="row" style="margin-bottom:8px;">
         <input id="calTitle" placeholder="일정 제목 (예: 팀 미팅, 치과 예약)" style="flex:2;min-width:150px;" />
@@ -112,8 +120,9 @@
         <input id="calTime" type="time" style="width:110px;" />
       </div>
       <div class="row" style="margin-bottom:10px;">
-        <input id="calLocation" placeholder="장소 또는 메모 (선택)" style="flex:1;" />
-        <button class="sm" onclick="addCalendarManual()">+ 일정 추가</button>
+        <input id="calLocation" placeholder="장소 (선택)" style="flex:1;" />
+        <input id="calNotes" placeholder="메모 (선택)" style="flex:1;" />
+        <button class="sm" onclick="addCalendarManual()">+ 일정 등록</button>
       </div>
       <div id="calendarList"><div class="sub">등록된 일정이 없습니다.</div></div>
     </div>
