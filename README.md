@@ -242,8 +242,8 @@ npx sujin777/eldo_sj calendar delete "Team Sync"
 Works automatically on **every HTML5 `<video>` website** (YouTube, Shorts, Netflix, Naver TV, Vimeo, X, Instagram, embedded iframes) via `assets/google-fix-ext/video-speed.js`:
 
 - **Auto-Hiding Hover UX**: Completely invisible (`opacity: 0`) during normal viewing; smoothly reveals **only when hovering the top-right corner of the video** and disappears the moment your cursor moves away.
-- **Fine-Grained `0.2x` Stepping**: `−` / `+` buttons adjust speed in **`0.2x` increments (`0.2x–4.0x`)**; click the center speed badge to reset to `1.0x` immediately.
-- **One-Click Presets & Shortcuts**: `0.5x` · `1x` · `1.25x` · `1.5x` · `2x` · `3x` buttons, fullscreen-safe Shadow DOM rendering, plus keyboard shortcuts (`[`: `-0.2x`, `]`: `+0.2x`, `\`: reset `1.0x`).
+- **Fine-Grained `0.1x` Stepping**: `−` / `+` buttons adjust speed in **`0.1x` increments (`0.1x–4.0x`)**; click the center speed badge to reset to `1.0x` immediately.
+- **One-Click Presets & Shortcuts**: `0.5x` · `1x` · `1.25x` · `1.5x` · `2x` · `3x` buttons, fullscreen-safe Shadow DOM rendering, plus keyboard shortcuts (`[`: `-0.1x`, `]`: `+0.1x`, `\`: reset `1.0x`).
 
 <br />
 
@@ -283,7 +283,7 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 
 - **Automation-Hardened SDK & CLI**: Structured `EldoError`, live HTTP `/api/health` probe (`probeEldo` / `eldo probe`), client policy guardrails (`readOnly`, `blockedPaths`), exponential backoff retries, HITL helpers (`waitForReady`, `waitForApproval`), CRLF-safe `Last-Event-ID` SSE auto-reconnect, full `.d.ts` TypeScript types, and multi-OS CI matrix
 - **One-Line Browser Install, Clean Reinstall & Windows Fixes**: Auto-install ELDO Chromium engine via `npx sujin777/eldo_sj`, clean remove-and-reinstall by default (with Windows `EPERM` process-stop & safe retry) preserving 100% of personal profiles/cookies/bookmarks/assistant memory, Windows `ext`-mode UTF-16LE bridge fix (`CAB_NO_BRIDGE`), visible window spawn fix, and automatic Desktop shortcut creation (`ELDO Browser.lnk` / `.command` / `.desktop`)
-- **Google Services Fix, Email Display, Popup Polish & Hover Video Speed Overlay**: Built-in MV3 extension (`assets/google-fix-ext`) redirecting ungoogled-chromium's blocked `9oo91e.qjz9zk` links to real `google.com`, live signed-in Google email detection & display (`eldo google`, toolbar popup, Mobile PWA), Champagne Gold living aura, 1-click 「Dashboard ↗」 button, and an auto-hiding top-right **HTML5 Video Speed Overlay** (`video-speed.js`: `0.2x` step, `0.2x–4.0x`, presets `0.5x–3.0x`, hover-only reveal, fullscreen-safe, `[` `]` `\` shortcuts)
+- **Google Services Fix, Email Display, Popup Polish & Hover Video Speed Overlay**: Built-in MV3 extension (`assets/google-fix-ext`) redirecting ungoogled-chromium's blocked `9oo91e.qjz9zk` links to real `google.com`, live signed-in Google email detection & display (`eldo google`, toolbar popup, Mobile PWA), Champagne Gold living aura, 1-click 「Dashboard ↗」 button, and an auto-hiding top-right **HTML5 Video Speed Overlay** (`video-speed.js`: `0.1x` step, `0.1x–4.0x`, presets `0.5x–3.0x`, hover-only reveal, fullscreen-safe, `[` `]` `\` shortcuts)
 - **Auth, Multi-Account Profiles & Chrome Bookmark Importer**: 11-service auth registry (`eldo login`, `eldo auth status`), isolated profiles (`eldo profile`), and non-destructive Chrome/Edge/Brave bookmark import (`eldo import bookmarks`)
 - **Nanobot-Style Personal AI Assistant & Smartphone Mobile PWA**: Persistent workspace (`SOUL.md`, `USER.md`, `MEMORY.md`, `HEARTBEAT.md`, `sessions/*.jsonl`, drop-in `plugins/*.mjs`), multi-provider LLM config, 6-digit PIN-paired Mobile PWA (`eldo mobile`, `Run.bat`), and `--mobile` browser viewport
 - **Upstream Sync (`e4a1385`) & 21-Platform Benchmark Suite**: Synced `three` employee `install` arg & Windows Node 26 `DEP0190` fix, added `eldo benchmark` runner
