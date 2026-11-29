@@ -328,8 +328,11 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - **P0 (스마트폰 HTTPS & 독립 venv 통합 기동)**: `sdk/eldo-tls.mjs` 로컬 SAN 자체 서명 HTTPS 인증서 자동 생성(`eldo mobile --https`로 Wi-Fi 스마트폰 마이크·PWA 허용), `~/.connect-ai/voice-venv` 독립 Python 가상환경 설치(`eldo voice setup`), `eldo mobile` 실행 시 SpeechBrain FastAPI 서버 자동 기동·종료 통합
   - **P1 (Google 캘린더 양방향 동기화 · AudioWorklet + VAD · 1회용 동적 챌린지)**: `sdk/eldo-gcal.mjs` Google Calendar API v3 OAuth 2.0 양방향 동기화(`eldo calendar connect` / `sync`), `assets/mobile-ui/pcm-worklet.js` AudioWorklet 녹음기 + 클라이언트/서버 에너지 기반 VAD 무음 제거, 1회용 2자리 동적 숫자 챌린지(한국어 발음 인식 포함) 리플레이 방어
   - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리(상단 원클릭 **「🤖 비서 호출 · 📅 일정 확인·수정 · 🎙️ 음성 지시」** 퀵바 + 일정 인라인 **`✏️ 수정` / `📋 등록·수정 확인`** + 확장 팝업 원클릭 호출 버튼 추가), CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 홈 워밍업·리다이렉트 내성·DOM 안정화 대기 적용으로 쿠팡·Amazon US 포함 **20/21 통과** 달성
+- **ELDO · 작업지시 아이콘 · 사이드 패널 & PC 음성인식 통합**:
+  - `ELDO · 작업실` 옆 브라우저 툴바에 전용 골드 마이크 아이콘(`ELDO · 작업지시`)과 `ELDO · 작업실` 헤더 내부 **`🎙️ 작업지시`** 원클릭 버튼 추가 (`Alt+Shift+C` 단축키 · 사이드 패널 고정 지원)
+  - ELDO(ungoogled-chromium)에서도 100% 작동하는 **PC 마이크 16kHz WAV → Gemini 오디오 직접 음성인식**(`POST /api/voice/pc-command`) 및 선택형 SpeechBrain 본인 목소리 인증 통합, 자동화 테스트 **23종(`npm test`)** 전량 통과
 - **회사·외부(LTE/5G) 안전 원격 접속 (`Tailscale` 개인 HTTPS VPN 통합)**:
-  - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원, 자동화 테스트 **22종(`npm test`)** 전량 통과)
+  - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원)
 
 </details>
 

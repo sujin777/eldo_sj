@@ -2,10 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<title>ELDO · 내 Google 서비스 설정</title>
+<title>ELDO · 작업지시</title>
 <style>
   body {
-    width: 320px; margin: 0; padding: 14px; background: #0b0a09; color: #f8f5ee;
+    width: 340px; margin: 0; padding: 14px; background: #0b0a09; color: #f8f5ee;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
     border: 1px solid rgba(244, 206, 134, 0.45);
     box-shadow: inset 0 0 18px rgba(214, 137, 42, 0.18);
@@ -15,51 +15,86 @@
     0%, 100% { box-shadow: inset 0 0 14px rgba(214, 137, 42, 0.14); }
     50% { box-shadow: inset 0 0 24px rgba(244, 206, 134, 0.28); }
   }
-  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 6px; }
+  .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px; }
   .dash-btn {
     font-size: 11px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
     background: rgba(244,206,134,.14); color: #f4ce86; border: 1px solid rgba(244,206,134,.4);
     text-decoration: none; font-weight: 700;
   }
   .dash-btn:hover { background: rgba(244,206,134,.26); }
-  .title { font-weight: 800; font-size: 14px; color: #f4ce86; letter-spacing: .03em; }
+  .title { font-weight: 800; font-size: 14px; color: #f4ce86; letter-spacing: .03em; display: flex; align-items: center; gap: 6px; }
+  .title img { width: 18px; height: 18px; }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1f1b17; color: #a69e92; border: 1px solid #2e271e; }
   .badge.on { color: #34d399; border-color: rgba(52,211,153,.4); }
-  .acct {
-    background: #161412; border: 1px solid #2e271e; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  .cmd-box {
+    background: #161412; border: 1px solid rgba(244,206,134,.35); border-radius: 12px; padding: 10px; margin-bottom: 10px;
   }
-  .acct-label { font-size: 11px; color: #a69e92; margin-bottom: 4px; }
-  .acct-email { font-size: 15px; font-weight: 700; color: #f4ce86; word-break: break-all; }
-  .acct-sub { font-size: 11px; color: #a69e92; margin-top: 4px; }
+  .cmd-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .cmd-row input {
+    flex: 1; background: #1f1b17; color: #f8f5ee; border: 1px solid #2e271e; border-radius: 9px;
+    padding: 8px 10px; font-size: 12px; outline: none;
+  }
+  .cmd-row input:focus { border-color: #d6892a; }
+  .cmd-row button {
+    background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0;
+    border-radius: 9px; padding: 8px 11px; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .side-btn {
+    width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(244,206,134,.45);
+    background: linear-gradient(135deg, rgba(244,206,134,.22), rgba(214,137,42,.22));
+    color: #fff7e8; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .side-btn:hover { background: linear-gradient(135deg, rgba(244,206,134,.34), rgba(214,137,42,.34)); }
+  .cmd-reply { font-size: 11px; color: #f4ce86; margin-top: 6px; white-space: pre-wrap; display: none; }
   .quick-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
   .qbtn {
-    display: block; text-align: center; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700;
-    text-decoration: none; background: #1f1b17; color: #f4ce86; border: 1px solid rgba(244,206,134,.38); cursor: pointer;
+    display: block; text-align: center; padding: 7px 4px; border-radius: 9px; font-size: 11px; font-weight: 700;
+    text-decoration: none; background: #1f1b17; color: #f4ce86; border: 1px solid rgba(244,206,134,.35); cursor: pointer;
   }
-  .qbtn.primary { background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0; }
-  .qbtn:hover { filter: brightness(1.08); }
+  .qbtn:hover { filter: brightness(1.1); }
+  .acct {
+    background: #161412; border: 1px solid #2e271e; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+  }
+  .acct-label { font-size: 10px; color: #a69e92; margin-bottom: 3px; }
+  .acct-email { font-size: 13px; font-weight: 700; color: #f4ce86; word-break: break-all; }
+  .acct-sub { font-size: 10px; color: #a69e92; margin-top: 3px; }
   .list { background: #161412; border: 1px solid #2e271e; border-radius: 12px; overflow: hidden; }
   .svc {
-    display: flex; align-items: center; justify-content: space-between; padding: 11px 12px;
-    border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; text-decoration: none; color: #f8f5ee; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; text-decoration: none; color: #f8f5ee; font-size: 12px;
   }
   .svc:last-child { border-bottom: 0; }
   .svc:hover { background: #1f1b17; }
-  .svc-sub { font-size: 11px; color: #a69e92; margin-top: 2px; }
+  .svc-sub { font-size: 10px; color: #a69e92; margin-top: 1px; }
   .arrow { color: #d6892a; font-weight: 700; }
   .btn {
-    width: 100%; margin-top: 10px; padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
-    background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; font-weight: 700; font-size: 13px;
+    width: 100%; margin-top: 10px; padding: 8px 12px; border: 0; border-radius: 10px; cursor: pointer;
+    background: #1f1b17; color: #f4ce86; border: 1px solid #2e271e; font-weight: 700; font-size: 12px;
   }
 </style>
 </head>
 <body>
   <div class="hdr">
-    <div class="title">◆ 관련 Google 서비스</div>
+    <div class="title"><img src="icons/32.png" alt="ELDO" /> ELDO · 작업지시</div>
     <div style="display:flex;align-items:center;gap:6px;">
       <a class="dash-btn" id="dashBtn" href="#">대시보드 ↗</a>
       <span class="badge" id="statusBadge">확인 중</span>
     </div>
+  </div>
+
+  <div class="cmd-box">
+    <div class="cmd-row">
+      <input id="quickCmdInput" placeholder="작업 지시 입력 (예: 유튜브 열어줘, 오늘 일정)" />
+      <button id="quickCmdSend">실행</button>
+    </div>
+    <button class="side-btn" id="openSidePanelBtn">🎙️ 작업지시 사이드 패널 열기 (PC 음성인식 ◧)</button>
+    <div class="cmd-reply" id="quickCmdReply"></div>
+  </div>
+
+  <div class="quick-bar">
+    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#chat" href="#">🤖 비서 호출</a>
+    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#calendar" href="#">📅 일정 확인</a>
+    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#voice" href="#">🎙️ 음성 설정</a>
   </div>
 
   <div class="acct">
@@ -68,13 +103,11 @@
     <div class="acct-sub" id="acctSub">Google 계정으로 로그인하면 이메일이 자동으로 표시됩니다.</div>
   </div>
 
-  <div class="quick-bar">
-    <a class="qbtn primary svc" data-url="http://127.0.0.1:8765/#chat" href="#">🤖 비서 호출</a>
-    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#calendar" href="#">📅 일정 확인</a>
-    <a class="qbtn svc" data-url="http://127.0.0.1:8765/#voice" href="#">🎙️ 음성 지시</a>
-  </div>
-
   <div class="list">
+    <a class="svc" data-url="https://calendar.google.com/" href="#">
+      <div><div>📅 Google 캘린더</div><div class="svc-sub">calendar.google.com</div></div>
+      <span class="arrow">↗</span>
+    </a>
     <a class="svc" data-url="https://passwords.google.com/" href="#">
       <div><div>🔑 비밀번호 관리자</div><div class="svc-sub">passwords.google.com</div></div>
       <span class="arrow">↗</span>
@@ -85,18 +118,6 @@
     </a>
     <a class="svc" data-url="https://myaccount.google.com/" href="#">
       <div><div>G Google 계정</div><div class="svc-sub" id="accountLinkSub">myaccount.google.com</div></div>
-      <span class="arrow">↗</span>
-    </a>
-    <a class="svc" data-url="https://calendar.google.com/" href="#">
-      <div><div>📅 Google 캘린더</div><div class="svc-sub">calendar.google.com</div></div>
-      <span class="arrow">↗</span>
-    </a>
-    <a class="svc" data-url="http://127.0.0.1:8765/#voice" href="#">
-      <div><div>🎙️ 본인 음성 지시 · 일정 관리</div><div class="svc-sub">SpeechBrain ECAPA-TDNN 보안 인증</div></div>
-      <span class="arrow">↗</span>
-    </a>
-    <a class="svc" data-url="https://www.youtube.com/" href="#">
-      <div><div>▶ YouTube</div><div class="svc-sub">youtube.com</div></div>
       <span class="arrow">↗</span>
     </a>
   </div>

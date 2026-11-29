@@ -177,7 +177,48 @@ const BUGGY_EXTS_LINE = '  if (mode === "ext") exts.push(extDir);';
 const FIXED_EXTS_LINE =
   '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX';
 
-/** Install/refresh the ELDO Google Services Fix MV3 extension (9oo91e.qjz9zk -> google.com + Google email display). */
+/** Patch ELDO Workspace (`bridge-ext/panel.html` & `panel.js`) to show a small golden `🎙️ 작업지시` button right next to `ELDO · 작업실`. */
+export function patchBridgePanelWithCommandButton({ home } = {}) {
+  const dir = resolveEldoHome(home);
+  const bridgeDir = join(dir, "bridge-ext");
+  const cmdExtDir = join(dir, "google-fix-ext");
+  const panelHtml = join(bridgeDir, "panel.html");
+  const panelJs = join(bridgeDir, "panel.js");
+  if (!existsSync(panelHtml) || !existsSync(panelJs) || !existsSync(cmdExtDir)) {
+    return { patched: false };
+  }
+
+  const cmdExtId = unpackedExtensionId(cmdExtDir);
+  const cmdUrl = `chrome-extension://${cmdExtId}/command-panel.html`;
+  let htmlChanged = false;
+  let jsChanged = false;
+
+  let html = readFileSync(panelHtml, "utf8");
+  const btnSnippet =
+    '    <button id="eldoCmdBtn" type="button" title="ELDO · 작업지시 (PC 음성인식 · 비서 · 일정)" style="margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;border:1px solid rgba(244,206,134,.48);background:rgba(244,206,134,.14);color:#f4ce86;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🎙️ 작업지시</button>';
+  if (!html.includes('id="eldoCmdBtn"') && html.includes('<button id="inboxBtn"')) {
+    html = html.replace('<button id="inboxBtn"', `${btnSnippet}\n    <button id="inboxBtn"`);
+    writeFileSync(panelHtml, html, "utf8");
+    htmlChanged = true;
+  }
+
+  let js = readFileSync(panelJs, "utf8");
+  const handlerTag = "// ELDO-CMD-PANEL-BTN";
+  const handlerCode = `\n${handlerTag}\n(() => { const b = document.getElementById("eldoCmdBtn"); if (b) b.addEventListener("click", (e) => { e.stopPropagation(); chrome.tabs.create({ url: "${cmdUrl}" }); try { if (chrome.extension.getViews({ type: "popup" }).includes(window)) window.close(); } catch {} }); })();\n`;
+  if (!js.includes(handlerTag)) {
+    js += handlerCode;
+    writeFileSync(panelJs, js, "utf8");
+    jsChanged = true;
+  } else if (!js.includes(cmdUrl)) {
+    js = js.replace(/chrome-extension:\/\/[a-p]{32}\/command-panel\.html/, cmdUrl);
+    writeFileSync(panelJs, js, "utf8");
+    jsChanged = true;
+  }
+
+  return { patched: htmlChanged || jsChanged, cmdExtId, cmdUrl };
+}
+
+/** Install/refresh the ELDO · 작업지시 & Google Services Fix MV3 extension (PC voice, speed overlay, 9oo91e fix, Google email). */
 export function installGoogleFixExtension({ home } = {}) {
   const dir = resolveEldoHome(home);
   const dest = join(dir, "google-fix-ext");
@@ -187,7 +228,8 @@ export function installGoogleFixExtension({ home } = {}) {
     rmSync(dest, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
   } catch {}
   cpSync(GOOGLE_FIX_SRC, dest, { recursive: true });
-  return { installed: true, path: dest };
+  const workspacePatch = patchBridgePanelWithCommandButton({ home: dir });
+  return { installed: true, path: dest, workspacePatch };
 }
 
 /**

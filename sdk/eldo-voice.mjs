@@ -975,6 +975,7 @@ export async function verifyAndExecuteVoiceCommand(
     mimeType = "audio/wav",
     transcriptHint = "",
     challengeId = "",
+    skipWakeWord = false,
     topic = "general",
     threshold,
     home,
@@ -1073,7 +1074,7 @@ export async function verifyAndExecuteVoiceCommand(
 
   // Replay-Attack Guard 1: Wake Word / Today Date check
   const wakeCheck = checkWakeWord(transcript, config.wakeWords);
-  const wakePassed = !config.requireWakeWord || Boolean(parsed.wakeWordMatched) || wakeCheck.matched;
+  const wakePassed = skipWakeWord || !config.requireWakeWord || Boolean(parsed.wakeWordMatched) || wakeCheck.matched;
   if (!wakePassed) {
     appendVoiceAudit(
       {

@@ -1,3 +1,5 @@
+const SERVER_BASE = "http://127.0.0.1:8765";
+
 function openTab(url) {
   chrome.tabs.create({ url });
 }
@@ -15,7 +17,61 @@ document.getElementById("loginBtn").addEventListener("click", () => {
 
 document.getElementById("dashBtn").addEventListener("click", (e) => {
   e.preventDefault();
-  openTab("http://127.0.0.1:8765/");
+  openTab(SERVER_BASE + "/");
+});
+
+document.getElementById("openSidePanelBtn").addEventListener("click", async () => {
+  try {
+    const win = await chrome.windows.getCurrent();
+    if (win?.id && chrome.sidePanel?.open) {
+      await chrome.sidePanel.open({ windowId: win.id });
+      window.close();
+      return;
+    }
+  } catch {}
+  openTab(chrome.runtime.getURL("command-panel.html"));
+});
+
+async function runQuickPopupCommand() {
+  const inp = document.getElementById("quickCmdInput");
+  const out = document.getElementById("quickCmdReply");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  out.style.display = "block";
+  out.textContent = "실행 중...";
+
+  // Fast local shortcuts inside ELDO browser
+  if (/유튜브|youtube/i.test(text) && /열어|켜|이동|open/i.test(text)) {
+    openTab("https://www.youtube.com/");
+    out.textContent = "✅ YouTube를 새 탭으로 열었습니다.";
+    return;
+  }
+  if (/캘린더|calendar/i.test(text) && /열어|켜|이동|open/i.test(text)) {
+    openTab("https://calendar.google.com/");
+    out.textContent = "✅ Google 캘린더를 열었습니다.";
+    return;
+  }
+
+  try {
+    const res = await fetch(SERVER_BASE + "/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-eldo-extension": "eldo-command-panel",
+      },
+      body: JSON.stringify({ topic: "eldo-command", message: text }),
+    });
+    const data = await res.json();
+    out.textContent = data?.reply || data?.error || "완료";
+  } catch {
+    out.textContent = "ℹ️ 로컬 비서 서버(Run.bat / eldo mobile)를 실행하면 AI 지시·일정 관리가 바로 동작합니다.";
+  }
+}
+
+document.getElementById("quickCmdSend").addEventListener("click", runQuickPopupCommand);
+document.getElementById("quickCmdInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") runQuickPopupCommand();
 });
 
 chrome.runtime.sendMessage({ type: "ELDO_GET_ACCOUNT" }, (res) => {

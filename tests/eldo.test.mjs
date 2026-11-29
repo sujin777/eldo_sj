@@ -1199,3 +1199,88 @@ test("Tailscale remote tunnel status parser and `eldo remote status --json` CLI 
   assert.equal(typeof remoteJson.installed, "boolean");
   assert.equal(typeof remoteJson.loggedIn, "boolean");
 });
+
+test("ELDO Task Command icon/SidePanel extension, Workspace panel patch, and PC Voice Command API work cleanly", async () => {
+  const tmpRoot = makeTempDir("eldo-cmd-panel-");
+  const browserHome = join(tmpRoot, "browser");
+  const assistantHome = join(tmpRoot, "assistant");
+  const bridgeDir = join(browserHome, "bridge-ext");
+  mkdirSync(bridgeDir, { recursive: true });
+  writeFileSync(
+    join(bridgeDir, "panel.html"),
+    '<div class="bar"><div class="brand">ELDO · 작업실</div><button id="inboxBtn" hidden></button></div>',
+    "utf8",
+  );
+  writeFileSync(join(bridgeDir, "panel.js"), "// mock panel\n", "utf8");
+
+  const ext = installGoogleFixExtension({ home: browserHome });
+  assert.equal(ext.installed, true);
+  assert.ok(existsSync(join(ext.path, "command-panel.html")));
+  assert.ok(existsSync(join(ext.path, "command-panel.js")));
+  assert.ok(existsSync(join(ext.path, "icons", "32.png")));
+  const manifest = JSON.parse(readFileSync(join(ext.path, "manifest.json"), "utf8"));
+  assert.equal(manifest.name, "ELDO · 작업지시");
+  assert.equal(manifest.side_panel?.default_path, "command-panel.html");
+  assert.equal(ext.workspacePatch?.patched, true);
+  assert.match(readFileSync(join(bridgeDir, "panel.html"), "utf8"), /id="eldoCmdBtn"/);
+  assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /command-panel\.html/);
+
+  const srv = await startMobileServer({
+    host: "127.0.0.1",
+    port: 0,
+    home: browserHome,
+    assistantHome,
+    pin: "112233",
+    voiceVerifierOverride: async ({ threshold }) => ({
+      ok: true,
+      verified: false,
+      score: 0.1,
+      threshold,
+      reason: "SPEAKER_MISMATCH",
+    }),
+  });
+  try {
+    const base = `http://127.0.0.1:${srv.port}`;
+    const extOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+    const dummyWav = Buffer.from("RIFF0000WAVE").toString("base64");
+
+    // 1) PC Quick Voice Command mode works via local extension header without PIN & without wake-word
+    const quickRes = await fetch(`${base}/api/voice/pc-command`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: extOrigin,
+        "x-eldo-extension": "eldo-command-panel",
+      },
+      body: JSON.stringify({
+        audioBase64: dummyWav,
+        transcriptHint: "내일 오후 4시 PC 음성 회의 일정 추가해줘",
+        requireSpeakerVerify: false,
+      }),
+    });
+    assert.equal(quickRes.status, 200);
+    assert.equal(quickRes.headers.get("access-control-allow-origin"), extOrigin);
+    const quickJson = await quickRes.json();
+    assert.equal(quickJson.ok, true);
+    assert.equal(quickJson.intent, "calendar_add");
+
+    // 2) Speaker Verify ON blocks imposter voice (403)
+    const secRes = await fetch(`${base}/api/voice/pc-command`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: extOrigin,
+        "x-eldo-extension": "eldo-command-panel",
+      },
+      body: JSON.stringify({
+        audioBase64: dummyWav,
+        transcriptHint: "엘도, 오늘 일정 지워줘",
+        requireSpeakerVerify: true,
+      }),
+    });
+    assert.equal(secRes.status, 403);
+  } finally {
+    await srv.close();
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

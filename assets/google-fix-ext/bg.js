@@ -1,9 +1,5 @@
 /**
- * ELDO Google Services Helper — Background Service Worker
- * 1. Immediately rewrites any ungoogled-chromium substituted `9oo91e.qjz9zk` tab URL to `google.com`
- *    (fixes ERR_BLOCKED_BY_CLIENT for myaccount, wallet, passwords, support links in chrome://settings).
- * 2. Stores the visible logged-in Google account email detected from Google/YouTube pages for the
- *    ELDO Google Services popup and badge.
+ * ELDO · 작업지시 & Google Services Helper — Background Service Worker
  */
 const DUMMY_DOMAIN_RE = /9oo91e\.qjz9zk/gi;
 
@@ -32,14 +28,27 @@ async function updateBadge(account) {
   if (account?.email) {
     await chrome.action.setBadgeText({ text: "ON" }).catch(() => {});
     await chrome.action.setBadgeBackgroundColor({ color: "#34d399" }).catch(() => {});
-    await chrome.action.setTitle({ title: `ELDO Google 로그인: ${account.email}` }).catch(() => {});
+    await chrome.action.setTitle({ title: `ELDO · 작업지시 (${account.email})` }).catch(() => {});
   } else {
     await chrome.action.setBadgeText({ text: "" }).catch(() => {});
-    await chrome.action.setTitle({ title: "ELDO · 내 Google 서비스 설정 (미로그인)" }).catch(() => {});
+    await chrome.action.setTitle({ title: "ELDO · 작업지시 (PC 음성인식 · 비서 · 일정)" }).catch(() => {});
   }
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.commands?.onCommand?.addListener(async (command) => {
+  if (command === "open-command-panel") {
+    try {
+      const [win] = await chrome.windows.getAll({ windowTypes: ["normal"] });
+      if (win?.id && chrome.sidePanel?.open) {
+        await chrome.sidePanel.open({ windowId: win.id });
+        return;
+      }
+    } catch {}
+    chrome.tabs.create({ url: chrome.runtime.getURL("command-panel.html") }).catch(() => {});
+  }
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "ELDO_GOOGLE_ACCOUNT" && msg.email) {
     const account = {
       email: String(msg.email).trim(),
@@ -57,6 +66,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     chrome.storage.local.get(["eldoGoogleAccount"], (data) => {
       sendResponse({ ok: true, account: data.eldoGoogleAccount || null });
     });
+    return true;
+  }
+  if (msg?.type === "ELDO_OPEN_COMMAND_PANEL") {
+    const winId = msg.windowId || sender?.tab?.windowId;
+    if (winId && chrome.sidePanel?.open) {
+      chrome.sidePanel
+        .open({ windowId: winId })
+        .then(() => sendResponse({ ok: true, mode: "sidePanel" }))
+        .catch(() => {
+          chrome.tabs.create({ url: chrome.runtime.getURL("command-panel.html") });
+          sendResponse({ ok: true, mode: "tab" });
+        });
+      return true;
+    }
+    chrome.tabs.create({ url: chrome.runtime.getURL("command-panel.html") });
+    sendResponse({ ok: true, mode: "tab" });
     return true;
   }
   return false;

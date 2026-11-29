@@ -168,25 +168,54 @@ export async function startMobileServer({
     } catch {}
   }
 
+  function isLocalExtensionOrigin(req) {
+    const origin = String(req.headers.origin || "");
+    const addr = String(req.socket?.remoteAddress || "");
+    const isLoopback = addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
+    return isLoopback && origin.startsWith("chrome-extension://");
+  }
+
+  function corsHeadersFor(req) {
+    if (isLocalExtensionOrigin(req)) {
+      return {
+        "access-control-allow-origin": req.headers.origin,
+        "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+        "access-control-allow-headers": "content-type, x-eldo-mobile-token, x-eldo-extension",
+      };
+    }
+    return {};
+  }
+
   function isAuthed(req) {
     const hdr = req.headers["x-eldo-mobile-token"];
     if (hdr && safeEq(hdr, token)) return true;
+    // Allow ELDO's own local Chrome extension on 127.0.0.1 loopback seamlessly
+    if (isLocalExtensionOrigin(req) && req.headers["x-eldo-extension"] === "eldo-command-panel") {
+      return true;
+    }
     const cookies = parseCookies(req.headers.cookie || "");
     if (cookies.eldo_pair && safeEq(cookies.eldo_pair, token)) return true;
     return false;
   }
 
-  function sendJson(res, status, data, extraHeaders = {}) {
+  function writeJson(res, status, data, extraHeaders = {}, req = null) {
     res.writeHead(status, {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
+      ...(req ? corsHeadersFor(req) : {}),
       ...extraHeaders,
     });
     res.end(JSON.stringify(data));
   }
 
   const requestHandler = async (req, res) => {
+    const sendJson = (r, status, data, extraHeaders = {}) => writeJson(r, status, data, extraHeaders, req);
     try {
+      if (req.method === "OPTIONS" && isLocalExtensionOrigin(req)) {
+        res.writeHead(204, corsHeadersFor(req));
+        res.end();
+        return;
+      }
       const urlObj = new URL(req.url || "/", `${enableHttps ? "https" : "http"}://127.0.0.1`);
       const pathname = urlObj.pathname;
 
@@ -425,6 +454,40 @@ export async function startMobileServer({
           assistantHome: ws.dir,
           voiceDir,
           verifierOverride: voiceVerifierOverride,
+          geminiOverride: voiceGeminiOverride,
+        });
+        sendJson(res, result.statusCode || (result.blocked ? 403 : 200), result);
+        return;
+      }
+
+      if (pathname === "/api/voice/pc-command" && req.method === "POST") {
+        const body = await readJsonBody(req, 16 * 1024 * 1024);
+        const audioBuffer = Buffer.from(String(body.audioBase64 || ""), "base64");
+        const requireSpeakerVerify = Boolean(body.requireSpeakerVerify);
+        const result = await verifyAndExecuteVoiceCommand({
+          audioBuffer,
+          filename: body.filename || "pc-command.wav",
+          mimeType: body.mimeType || "audio/wav",
+          transcriptHint: body.transcriptHint || "",
+          challengeId: body.challengeId || "",
+          skipWakeWord: !requireSpeakerVerify,
+          topic: body.topic || "general",
+          threshold: body.threshold,
+          home,
+          connectAiHome,
+          assistantHome: ws.dir,
+          voiceDir,
+          verifierOverride: requireSpeakerVerify
+            ? voiceVerifierOverride
+            : async () => ({
+                ok: true,
+                verified: true,
+                score: 1.0,
+                threshold: 0,
+                engine: "pc-direct-mic",
+                reason: "PC_DIRECT_MODE",
+                message: "PC 빠른 음성 지시 모드",
+              }),
           geminiOverride: voiceGeminiOverride,
         });
         sendJson(res, result.statusCode || (result.blocked ? 403 : 200), result);
