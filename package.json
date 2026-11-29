@@ -74,6 +74,10 @@
       "types": "./sdk/eldo-tls.d.ts",
       "import": "./sdk/eldo-tls.mjs"
     },
+    "./tunnel": {
+      "types": "./sdk/eldo-tunnel.d.ts",
+      "import": "./sdk/eldo-tunnel.mjs"
+    },
     "./registry": "./registry/employees.json",
     "./services": "./registry/services.json",
     "./benchmarks": "./registry/benchmarks.json"

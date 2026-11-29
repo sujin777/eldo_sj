@@ -46,6 +46,7 @@ import {
 } from "./eldo-voice.mjs";
 import { getGoogleCalendarStatus, disconnectGoogleCalendar } from "./eldo-gcal.mjs";
 import { ensureLocalTlsCert } from "./eldo-tls.mjs";
+import { startTailscaleServe, startCloudflareTunnel } from "./eldo-tunnel.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MOBILE_UI_DIR = resolve(__dirname, "..", "assets", "mobile-ui");
@@ -124,6 +125,7 @@ export async function startMobileServer({
   https: enableHttps = false,
   tlsCert = null,
   tlsKey = null,
+  tunnel = null,
   autoVoiceService = false,
   voicePort = 8766,
   home,
@@ -500,6 +502,13 @@ export async function startMobileServer({
     pairUrl: `${protocol}://${i.address}:${actualPort}/?pair=${token}`,
   }));
 
+  let tunnelHandle = null;
+  if (tunnel === "tailscale" || tunnel === true) {
+    tunnelHandle = startTailscaleServe({ port: actualPort, targetProtocol: protocol, token });
+  } else if (tunnel === "cloudflare") {
+    tunnelHandle = await startCloudflareTunnel({ port: actualPort, targetProtocol: protocol, token });
+  }
+
   return {
     protocol,
     port: actualPort,
@@ -509,9 +518,28 @@ export async function startMobileServer({
     localUrl,
     lanUrls,
     tls: tlsInfo ? { certPath: tlsInfo.certPath, keyPath: tlsInfo.keyPath, generator: tlsInfo.generator } : null,
+    tunnel: tunnelHandle
+      ? {
+          ok: Boolean(tunnelHandle.ok),
+          provider: tunnelHandle.provider,
+          serveActive: Boolean(tunnelHandle.serveActive),
+          url: tunnelHandle.url || null,
+          pairUrl: tunnelHandle.pairUrl || null,
+          httpsUrl: tunnelHandle.httpsUrl || null,
+          directIpUrl: tunnelHandle.directIpUrl || null,
+          adminEnableUrl: tunnelHandle.adminEnableUrl || null,
+          reason: tunnelHandle.reason || null,
+          message: tunnelHandle.message || null,
+        }
+      : null,
     voiceService: voiceServiceHandle,
     workspace: ws.dir,
     close: async () => {
+      if (tunnelHandle?.stop) {
+        try {
+          await tunnelHandle.stop();
+        } catch {}
+      }
       if (voiceServiceHandle) {
         try {
           await voiceServiceHandle.stop();

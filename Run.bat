@@ -9,8 +9,11 @@ if /I "%~1"=="--https" (
   set "PROTO=https"
   set "EXTRA_ARGS=--https"
 )
+if /I "%~1"=="--tailscale" (
+  set "EXTRA_ARGS=--tailscale"
+)
 
-echo [ELDO] Starting Personal AI Assistant, Voice Guard & Mobile Web Workbench (%PROTO%://127.0.0.1:%PORT%)...
+echo [ELDO] Starting Personal AI Assistant, Voice Guard & Mobile Web Workbench (%PROTO%://127.0.0.1:%PORT% %EXTRA_ARGS%)...
 start "ELDO Mobile Workbench" cmd /k node "%~dp0bin\eldo.mjs" webui --port %PORT% --host 0.0.0.0 %EXTRA_ARGS%
 timeout /t 2 /nobreak >nul
 

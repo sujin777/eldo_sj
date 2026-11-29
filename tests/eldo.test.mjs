@@ -64,6 +64,7 @@ import {
 } from "../sdk/eldo-voice.mjs";
 import { saveGoogleCalendarAuth } from "../sdk/eldo-gcal.mjs";
 import { ensureLocalTlsCert } from "../sdk/eldo-tls.mjs";
+import { parseTailscaleStatus } from "../sdk/eldo-tunnel.mjs";
 import https from "node:https";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1155,4 +1156,30 @@ test("P1 Dynamic 1-time anti-replay challenge & bidirectional Google Calendar sy
     await new Promise((r) => mockGcal.close(r));
     rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test("Tailscale remote tunnel status parser and `eldo remote status --json` CLI work cleanly", () => {
+  const parsed = parseTailscaleStatus({
+    BackendState: "Running",
+    Self: {
+      HostName: "home-pc",
+      DNSName: "home-pc.tail1234.ts.net.",
+      TailscaleIPs: ["100.88.12.34", "fd7a:115c:a1e0::1"],
+    },
+  });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.running, true);
+  assert.equal(parsed.loggedIn, true);
+  assert.equal(parsed.dnsName, "home-pc.tail1234.ts.net");
+  assert.equal(parsed.ipv4, "100.88.12.34");
+  assert.equal(parsed.httpsUrl, "https://home-pc.tail1234.ts.net");
+
+  const loggedOut = parseTailscaleStatus({ BackendState: "NeedsLogin", Self: {} });
+  assert.equal(loggedOut.loggedIn, false);
+
+  const cliRemote = runCli(["remote", "status", "--json"]);
+  assert.equal(cliRemote.status, 0, cliRemote.stderr);
+  const remoteJson = JSON.parse(cliRemote.stdout);
+  assert.equal(typeof remoteJson.installed, "boolean");
+  assert.equal(typeof remoteJson.loggedIn, "boolean");
 });

@@ -65,6 +65,7 @@ import {
   formatBenchmarkMarkdown,
 } from "../sdk/eldo-benchmark.mjs";
 import { runVoiceCommand, runCalendarCommand } from "./commands/voice-calendar.mjs";
+import { runRemoteCommand } from "./commands/remote.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -189,7 +190,7 @@ const VALUE_FLAGS = new Set([
   "--profile", "--browser", "--source-profile", "--folder", "--desc", "--description",
   "--topic", "--port", "--host", "--provider", "--model", "--base-url", "--cron", "--title", "--tag",
   "--category", "--ids", "--wait", "--threshold", "--label", "--date", "--time", "--location", "--notes",
-  "--tls-cert", "--tls-key", "--voice-port", "--client-id", "--client-secret",
+  "--tls-cert", "--tls-key", "--voice-port", "--client-id", "--client-secret", "--tunnel",
 ]);
 
 function detectAgentDirs(env = process.env, home = homedir()) {
@@ -1287,12 +1288,21 @@ async function cmdMobile() {
   const enableHttps = hasFlag("--https");
   const autoVoiceService = !hasFlag("--no-voice");
   const voicePort = Number(flagVal("--voice-port")) || 8766;
+  const tunnelFlag = flagVal("--tunnel");
+  const tunnel = hasFlag("--tailscale")
+    ? "tailscale"
+    : tunnelFlag
+      ? tunnelFlag
+      : hasFlag("--tunnel")
+        ? "tailscale"
+        : null;
   const srv = await startMobileServer({
     port,
     host,
     https: enableHttps,
     tlsCert: flagVal("--tls-cert") || null,
     tlsKey: flagVal("--tls-key") || null,
+    tunnel,
     autoVoiceService,
     voicePort,
   });
@@ -1307,6 +1317,7 @@ async function cmdMobile() {
       localUrl: srv.localUrl,
       lanUrls: srv.lanUrls,
       tls: srv.tls,
+      tunnel: srv.tunnel,
       voiceService: srv.voiceService ? { ok: srv.voiceService.ok, url: srv.voiceService.url, pid: srv.voiceService.pid } : null,
       workspace: srv.workspace,
     }, null, 2));
@@ -1317,6 +1328,16 @@ async function cmdMobile() {
     for (const l of srv.lanUrls) {
       console.log(railLine(`${padRight(dim(`Phone (${l.interface})`), 16)} ${bold(ok(l.pairUrl))}`, { accent: true }));
     }
+    if (srv.tunnel) {
+      if (srv.tunnel.ok && srv.tunnel.pairUrl) {
+        console.log(railLine(`${padRight(dim("Office / LTE"), 16)} ${bold(ok(srv.tunnel.pairUrl))} ${dim(`(${srv.tunnel.provider}${srv.tunnel.serveActive ? " HTTPS" : ""})`)}`, { accent: true }));
+        if (srv.tunnel.adminEnableUrl) {
+          console.log(railLine(`${padRight(dim("Enable HTTPS"), 16)} ${goldHi(srv.tunnel.adminEnableUrl)}`, { accent: true }));
+        }
+      } else {
+        console.log(railLine(`${padRight(dim("Remote Tunnel"), 16)} ${amber(srv.tunnel.message || srv.tunnel.reason || "unavailable")}`, { accent: true }));
+      }
+    }
     console.log(railLine(`${padRight(dim("6-Digit PIN"), 16)} ${goldBadge(bold(` ${srv.pin} `))}`, { accent: true }));
     if (srv.tls) {
       console.log(railLine(`${padRight(dim("HTTPS TLS"), 16)} ${ok(`✓ active (${srv.tls.generator})`)} ${dim(srv.tls.certPath)}`, { accent: true }));
@@ -1326,10 +1347,12 @@ async function cmdMobile() {
     }
     console.log(railLine(`${padRight(dim("Workspace"), 16)} ${white(srv.workspace)}`, { accent: true }));
     console.log(railLine("", { accent: true }));
-    if (enableHttps) {
+    if (srv.tunnel?.ok) {
+      console.log(railLine(soft("회사·외부(LTE/5G) 스마트폰에서 위 Office / LTE 주소를 열면 집 PC의 ELDO를 안전하게 원격 제어할 수 있습니다."), { accent: true }));
+    } else if (enableHttps) {
       console.log(railLine(soft("HTTPS 활성화: 스마트폰 브라우저에서 자체 서명 인증서 경고를 1회 수락하면 Wi-Fi 마이크 녹음과 PWA 설치가 모두 작동합니다."), { accent: true }));
     } else {
-      console.log(railLine(soft("같은 Wi-Fi 스마트폰에서 위 주소를 열면 즉시 연결됩니다. 스마트폰 마이크 녹음엔 `--https` 옵션을 권장합니다."), { accent: true }));
+      console.log(railLine(soft("같은 Wi-Fi 스마트폰에서 위 주소를 열면 즉시 연결됩니다. 외부 접속엔 `--tailscale`, Wi-Fi 마이크엔 `--https`를 사용하세요."), { accent: true }));
     }
     console.log(railLine(dim("iPhone Safari / Android Chrome에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있습니다. (종료: Ctrl+C)"), { accent: true }));
     console.log("");
@@ -1430,6 +1453,17 @@ async function cmdCalendar() {
   });
 }
 
+async function cmdRemote() {
+  return runRemoteCommand({
+    rest,
+    VALUE_FLAGS,
+    hasFlag,
+    flagVal,
+    CLI_CMD,
+    ui: { header, sectionHeader, railLine, padRight, ok, amber, gold, goldHi, white, soft, dim, bold },
+  });
+}
+
 function cmdDownload() {
   header();
   console.log(sectionHeader("DOWNLOAD ELDO — ONE HUMAN. A FULL COMPANY. ON AUTOPILOT.", { accent: true }));
@@ -1498,7 +1532,8 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("profile [list|create|use|delete]"), 40)} ${soft("Manage isolated multi-account ELDO browser profiles")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("import [list|bookmarks] [--browser]"), 40)} ${soft("Import Chrome/Edge/Brave bookmarks into ELDO cleanly")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("assistant [init|chat|memory|plugins]"), 40)} ${soft("Nanobot-style extensible personal AI assistant CLI")}`, { accent: true }));
-  console.log(railLine(`${padRight(amber("mobile|webui [--port 8765] [--https]"), 40)} ${soft("Start smartphone-ready HTTP/HTTPS PWA & auto SpeechBrain server")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("mobile|webui [--https] [--tailscale]"), 40)} ${soft("Start smartphone PWA (LAN HTTPS or Tailscale office/LTE remote)")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("remote [status|setup|login|connect|off]"), 40)} ${soft("Manage Tailscale private HTTPS VPN for outside/office access")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("voice [status|setup|serve|enroll|verify]"), 40)} ${soft("Owner-only SpeechBrain (ECAPA-TDNN) voice guard & isolated venv")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("calendar [list|add|delete|connect|sync]"), 40)} ${soft("Manage ELDO & bidirectional Google Calendar events")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("benchmark [--category|--dry-run|--json]"), 40)} ${soft("Run 21 monetization platform automation benchmark in ELDO")}`, { accent: true }));
@@ -1539,6 +1574,7 @@ switch (cmd) {
   case "import": cmdImport(); break;
   case "assistant": case "ai": await cmdAssistant(); break;
   case "mobile": case "webui": await cmdMobile(); break;
+  case "remote": case "tailscale": await cmdRemote(); break;
   case "voice": await cmdVoice(); break;
   case "calendar": case "cal": await cmdCalendar(); break;
   case "benchmark": case "bench": await cmdBenchmark(); break;

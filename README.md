@@ -130,6 +130,7 @@ A gold-framed **"AI Working"** window appears while the AI clicks and types for 
 | List local Chrome/Edge/Brave profiles | `npx sujin777/eldo_sj import list` |
 | Manage separate multi-account profiles | `npx sujin777/eldo_sj profile create work` · `profile use work` |
 | Start HTTPS Mobile PWA & Voice/Calendar Dashboard | `npx sujin777/eldo_sj mobile --port 8765 --https` |
+| Access Home PC from Office / LTE (Tailscale HTTPS VPN) | `npx sujin777/eldo_sj mobile --tailscale` · `remote setup` |
 | Install & check SpeechBrain owner voice guard | `npx sujin777/eldo_sj voice setup` · `voice status` |
 | Manage calendar & bidirectional Google Calendar sync | `npx sujin777/eldo_sj calendar list` · `calendar sync` |
 | Run 21-platform monetization automation benchmark | `npx sujin777/eldo_sj benchmark` |
@@ -180,9 +181,11 @@ export default {
 
 ### 2. Smartphone Remote Control (HTTPS Mobile PWA) & Mobile Viewport
 ```bash
-# Start PIN-protected HTTPS Mobile PWA + auto-managed SpeechBrain server (--https enables smartphone Wi-Fi mic)
+# Start PIN-protected HTTPS Mobile PWA + auto-managed SpeechBrain server (--https for Wi-Fi mic, --tailscale for office/LTE)
 npx sujin777/eldo_sj mobile --port 8765 --https
-# On Windows, you can also run Run.bat (or Run.bat --https) to launch immediately in Ego Lite!
+npx sujin777/eldo_sj mobile --tailscale          # Control home PC from office / LTE via private Tailscale HTTPS
+npx sujin777/eldo_sj remote setup                # Install Tailscale · check status with `eldo remote status`
+# On Windows, you can also run Run.bat (or Run.bat --https / Run.bat --tailscale) to launch immediately in Ego Lite!
 ```
 1. Open the printed **`Phone (Wi-Fi)` URL** on your smartphone browser (accept the local self-signed TLS prompt once when using `--https` to unlock smartphone microphone recording & PWA install).
 2. Enter the **6-digit PIN** to pair securely.
@@ -287,7 +290,8 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 - **Owner-Only Voice Guard (`SpeechBrain ECAPA-TDNN`), Gemini Direct Audio & Full P0–P2 Hardening**:
   - **P0**: Local SAN self-signed HTTPS TLS (`sdk/eldo-tls.mjs`, `eldo mobile --https` for smartphone Wi-Fi `getUserMedia` mic + PWA), isolated `~/.connect-ai/voice-venv` Python setup (`eldo voice setup`), and unified auto-managed SpeechBrain FastAPI lifecycle inside `eldo mobile`
   - **P1**: Bidirectional Google Calendar API v3 OAuth 2.0 sync (`sdk/eldo-gcal.mjs`, `eldo calendar connect` / `sync`), off-main-thread `AudioWorklet` recorder (`assets/mobile-ui/pcm-worklet.js`) + client/server energy-based VAD silence trimming, and single-use 2-digit spoken dynamic anti-replay challenge (with Korean number matching)
-  - **P2**: Modularized Mobile UI static assets (`assets/mobile-ui/`), modularized CLI handlers (`bin/commands/voice-calendar.mjs`), SPA DOM stabilization polling + `ERR_ABORTED` retry in `sdk/eldo-benchmark.mjs`, and **21 passing automated tests**
+  - **P2**: Modularized Mobile UI static assets (`assets/mobile-ui/`), modularized CLI handlers (`bin/commands/voice-calendar.mjs`), SPA DOM stabilization polling + `ERR_ABORTED` retry in `sdk/eldo-benchmark.mjs`
+- **Office / LTE Remote Access (`Tailscale` Private HTTPS VPN)**: Added `sdk/eldo-tunnel.mjs` & `bin/commands/remote.mjs` (`eldo remote setup|status|login|connect|off`, `eldo mobile --tailscale`, `Run.bat --tailscale`) exposing your home PC over trusted private HTTPS (`https://<pc>.ts.net`), backed by **22 passing automated tests**
 
 </details>
 

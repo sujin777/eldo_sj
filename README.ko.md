@@ -132,6 +132,7 @@ ELDO 브라우저가 켜진 상태에서 AI(Antigravity, Claude Code, Codex, Cur
 | 내 PC에 설치된 브라우저·북마크 목록 보기 | `npx sujin777/eldo_sj import list` |
 | 회사/개인 계정 프로필 따로 만들기·바꾸기 | `npx sujin777/eldo_sj profile create work` · `profile use work` |
 | 스마트폰 원격 제어 & 음성·일정 대시보드 켜기 | `npx sujin777/eldo_sj mobile --port 8765 --https` |
+| 회사·외부(LTE/5G) 원격 접속 (Tailscale 개인 HTTPS VPN) | `npx sujin777/eldo_sj mobile --tailscale` · `remote setup` |
 | 본인 목소리 인증(SpeechBrain) 설치·상태 확인 | `npx sujin777/eldo_sj voice setup` · `voice status` |
 | 일정 추가·조회 · Google 캘린더 양방향 동기화 | `npx sujin777/eldo_sj calendar list` · `calendar sync` |
 | 21종 실전 수익화 플랫폼 자동화 벤치마크 실행 | `npx sujin777/eldo_sj benchmark` |
@@ -188,9 +189,11 @@ export default {
 
 ### 2. 스마트폰에서 ELDO 브라우저 & AI 비서 사용하기 (Mobile PWA · HTTPS 지원)
 ```bash
-# 스마트폰 원격 서버 + SpeechBrain 고속 검증 서버 통합 시작 (Wi-Fi 마이크용 --https 권장)
+# 스마트폰 원격 서버 + SpeechBrain 고속 검증 서버 통합 시작 (Wi-Fi 마이크용 --https / 외부 접속용 --tailscale)
 npx sujin777/eldo_sj mobile --port 8765 --https
-# PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat (또는 Run.bat --https) 실행!
+npx sujin777/eldo_sj mobile --tailscale          # 회사·카페·LTE/5G에서 집 PC 원격 제어 (Tailscale 개인 HTTPS)
+npx sujin777/eldo_sj remote setup                # Tailscale 자동 설치 · `eldo remote status`로 연결 상태 확인
+# PC에서 ego-lite로 바로 열려면 프로젝트 폴더의 Run.bat (또는 Run.bat --https / Run.bat --tailscale) 실행!
 ```
 1. 터미널에 출력된 **`Phone (Wi-Fi)` 주소**를 스마트폰 브라우저(Safari / Chrome)에서 엽니다. (`--https` 사용 시 자체 서명 인증서 경고를 1회 수락하면 Wi-Fi 마이크 녹음과 PWA 설치가 모두 활성화됩니다.)
 2. 화면에 표시된 **6자리 PIN**으로 안전하게 페어링합니다 (무단 기기 접근 차단).
@@ -324,7 +327,9 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
 - **본인 목소리 보안 인증 (`SpeechBrain ECAPA-TDNN`) · Gemini 오디오 · 일정 관리 & P0~P2 고도화**:
   - **P0 (스마트폰 HTTPS & 독립 venv 통합 기동)**: `sdk/eldo-tls.mjs` 로컬 SAN 자체 서명 HTTPS 인증서 자동 생성(`eldo mobile --https`로 Wi-Fi 스마트폰 마이크·PWA 허용), `~/.connect-ai/voice-venv` 독립 Python 가상환경 설치(`eldo voice setup`), `eldo mobile` 실행 시 SpeechBrain FastAPI 서버 자동 기동·종료 통합
   - **P1 (Google 캘린더 양방향 동기화 · AudioWorklet + VAD · 1회용 동적 챌린지)**: `sdk/eldo-gcal.mjs` Google Calendar API v3 OAuth 2.0 양방향 동기화(`eldo calendar connect` / `sync`), `assets/mobile-ui/pcm-worklet.js` AudioWorklet 녹음기 + 클라이언트/서버 에너지 기반 VAD 무음 제거, 1회용 2자리 동적 숫자 챌린지(한국어 발음 인식 포함) 리플레이 방어
-  - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리, CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 SPA DOM 안정화 대기 폴링 및 `ERR_ABORTED` 재시도 추가, 자동화 테스트 **21종(`npm test`)** 전량 통과
+  - **P2 (모듈화 & 벤치마크 DOM 안정화)**: Mobile PWA 프론트엔드를 `assets/mobile-ui/`로 분리, CLI `voice`/`calendar` 명령을 `bin/commands/voice-calendar.mjs`로 모듈화, `sdk/eldo-benchmark.mjs`에 SPA DOM 안정화 대기 폴링 및 `ERR_ABORTED` 재시도 추가
+- **회사·외부(LTE/5G) 안전 원격 접속 (`Tailscale` 개인 HTTPS VPN 통합)**:
+  - `sdk/eldo-tunnel.mjs`, `bin/commands/remote.mjs` 추가: `eldo remote setup/status/login/connect/off` 및 `eldo mobile --tailscale` 한 줄로 집 PC를 회사·외부 스마트폰에서 정식 HTTPS(`https://<pc>.ts.net`)로 원격 제어 (`Run.bat --tailscale` 지원, 자동화 테스트 **22종(`npm test`)** 전량 통과)
 
 </details>
 
