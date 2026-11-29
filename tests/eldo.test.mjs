@@ -832,6 +832,9 @@ test("Google Services Fix extension redirects 9oo91e.qjz9zk -> google.com and au
     const ext = installGoogleFixExtension({ home: browserHome });
     assert.equal(ext.installed, true);
     assert.ok(existsSync(join(ext.path, "manifest.json")));
+    assert.ok(existsSync(join(ext.path, "video-speed.js")));
+    const manifest = JSON.parse(readFileSync(join(ext.path, "manifest.json"), "utf8"));
+    assert.ok(manifest.content_scripts.some((c) => c.js?.includes("video-speed.js") && c.all_frames === true));
     const rules = JSON.parse(readFileSync(join(ext.path, "rules.json"), "utf8"));
     assert.equal(rules.length, 2);
     assert.match(rules[0].condition.regexFilter, /9oo91e/);

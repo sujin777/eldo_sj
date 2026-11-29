@@ -294,9 +294,10 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
   - 설치 시 기존 엔진/확장 캐시만 **삭제 후 클린 재설치**(Windows `EPERM` 파일 잠금 자동 해소)하며 **개인정보(`profile`, `profiles`, 쿠키, 즐겨찾기, `assistant/` 기억) 100% 보존**
   - **Windows `ext` 모드 UTF-16LE 확장 ID 패치**(`CAB_NO_BRIDGE` 완전 해결, `bridge: true` 실증) 및 창 표시(`windowsHide: false`) 패치
   - 설치 시 **바탕화면 바로가기(`ELDO Browser.lnk` / `.command` / `.desktop`, OneDrive 바탕화면 자동 인식)** 생성
-- **Google 서비스 차단 수정 & 로그인 이메일 표시 + 팝업 고도화**:
+- **Google 서비스 차단 수정 & 로그인 이메일 표시 + 팝업·영상 속도 조절 고도화**:
   - `ungoogled-chromium`의 `9oo91e.qjz9zk` 차단 링크를 실제 `google.com`(`myaccount`, `wallet`, `passwords`)으로 자동 리다이렉트하는 MV3 확장(`assets/google-fix-ext`) 내장
   - 로그인된 Google 이메일 자동 감지 및 표시(`eldo google`, `eldo auth status`, 브라우저 툴바 팝업, 모바일 UI) + 툴바 팝업에 **샴페인 골드 리빙 오라** 및 **「대시보드 ↗」** 원클릭 버튼 추가
+  - **영상 재생 속도 호버 조절 오버레이 (`video-speed.js`)**: YouTube 등 모든 HTML5 `<video>` 재생 시 영상 **우측 상단에 마우스를 올릴 때만 나타나고 마우스가 벗어나면 자동 숨김**되는 Shadow DOM 속도 조절 바(`−` / `1.0x` / `+` / `0.5x~3.0x` 프리셋 · 전체화면 대응 · 단축키 `[` `]` `\`) 내장
 - **1·2단계 인증 · 멀티 프로필 · 크롬 즐겨찾기 전체 가져오기**:
   - 11개 주요 서비스 인증 레지스트리(`registry/services.json`), `eldo login`, `eldo auth status`
   - 멀티 계정 격리 프로필(`eldo profile create/use/list/delete`)
