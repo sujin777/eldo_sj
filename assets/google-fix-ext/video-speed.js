@@ -12,9 +12,9 @@
   window.__ELDO_VIDEO_SPEED_INSTALLED__ = true;
 
   const PRESETS = [0.5, 1.0, 1.25, 1.5, 2.0, 3.0];
-  const MIN_RATE = 0.1;
+  const MIN_RATE = 0.05;
   const MAX_RATE = 4.0;
-  const STEP = 0.1;
+  const STEP = 0.05;
   const HOTZONE_WIDTH = 280;
   const HOTZONE_HEIGHT = 84;
 
@@ -190,7 +190,7 @@
     decBtn.type = "button";
     decBtn.className = "step-btn";
     decBtn.textContent = "−";
-    decBtn.title = "0.1x 느리게";
+    decBtn.title = "0.05x 느리게";
 
     const badge = document.createElement("button");
     badge.type = "button";
@@ -201,7 +201,7 @@
     incBtn.type = "button";
     incBtn.className = "step-btn";
     incBtn.textContent = "+";
-    incBtn.title = "0.1x 빠르게";
+    incBtn.title = "0.05x 빠르게";
 
     const divider = document.createElement("span");
     divider.className = "divider";
