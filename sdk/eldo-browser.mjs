@@ -370,10 +370,6 @@ export function writeBrowserLauncher({ home, enginePath, cabBin, platform = proc
     ];
     const extList = [join(dir, "google-fix-ext"), join(dir, "open-space-ext")].filter((p) => existsSync(p));
     const extArg = extList.length ? ` --load-extension="${extList.join(",")}"` : "";
-    const titlebarPs1 = join(dir, "open-space-ext", "titlebar-spaces-btn.ps1");
-    if (existsSync(titlebarPs1)) {
-      lines.push(`start "" /B powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${titlebarPs1}"`);
-    }
     if (cabBin && existsSync(cabBin)) {
       lines.push(`node "${cabBin}" start --mode ext`);
       lines.push(`if errorlevel 1 (`);
@@ -812,21 +808,6 @@ export async function startBrowser({
   const googleFix = installGoogleFixExtension({ home: dir });
   const patch = patchConnectAiBrowser({ connectAiHome });
   const runtime = findCabRuntime({ connectAiHome });
-
-  // On Windows, auto-launch the lightweight ⊞ Spaces titlebar overlay beside Minimize (─)
-  if (process.platform === "win32") {
-    const titlebarPs1 = join(dir, "open-space-ext", "titlebar-spaces-btn.ps1");
-    if (existsSync(titlebarPs1)) {
-      try {
-        const ov = spawn(
-          "powershell.exe",
-          ["-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", titlebarPs1],
-          { detached: true, stdio: "ignore", windowsHide: true },
-        );
-        ov.unref();
-      } catch {}
-    }
-  }
   const launcherPath = writeBrowserLauncher({ home: dir, enginePath, cabBin: runtime?.cabBin });
 
   // Mobile viewport mode launches a dedicated smartphone-sized window (390x844) sharing ELDO's profile
