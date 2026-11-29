@@ -32,6 +32,27 @@ document.getElementById("openSidePanelBtn").addEventListener("click", async () =
   openTab(chrome.runtime.getURL("command-panel.html"));
 });
 
+document.getElementById("openSpaceBtn").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "ELDO_OPEN_SPACE_HUB" }, () => window.close());
+});
+
+const getScreen = () => ({
+  availLeft: window.screen?.availLeft ?? 0,
+  availTop: window.screen?.availTop ?? 0,
+  availWidth: window.screen?.availWidth ?? 1440,
+  availHeight: window.screen?.availHeight ?? 900,
+});
+
+document.getElementById("popWideBtn").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "ELDO_LAYOUT_WIDE", mode: "maximize" }, () => window.close());
+});
+document.getElementById("popSplit70Btn").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "ELDO_LAYOUT_SPLIT", ratio: 0.7, screen: getScreen() }, () => window.close());
+});
+document.getElementById("popSplit50Btn").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "ELDO_LAYOUT_SPLIT", ratio: 0.5, screen: getScreen() }, () => window.close());
+});
+
 async function runQuickPopupCommand() {
   const inp = document.getElementById("quickCmdInput");
   const out = document.getElementById("quickCmdReply");

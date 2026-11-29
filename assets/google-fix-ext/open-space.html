@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ELDO · Open Space</title>
+<style>
+  :root {
+    --bg: #0a0908; --panel: #13110f; --card: #181512; --card2: #211d18; --border: #2f281f;
+    --gold: #f4ce86; --amber: #d6892a; --ok: #34d399; --err: #f87171;
+    --text: #f8f5ee; --muted: #a69e92;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 18px; border-bottom: 1px solid rgba(244,206,134,.25);
+    background: linear-gradient(180deg, #141210, #0d0c0a); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; color: var(--gold); letter-spacing: .04em; }
+  .brand img { width: 22px; height: 22px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    background: linear-gradient(135deg, #e7b766, #d6892a); color: #0b0a09; border: 0;
+    border-radius: 9px; padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    white-space: nowrap;
+  }
+  button.sec { background: var(--card2); color: var(--gold); border: 1px solid var(--border); }
+  button.sec:hover { border-color: rgba(244,206,134,.55); }
+  button.sec.active { background: rgba(214,137,42,.22); border-color: var(--gold); color: #fff7e8; }
+  button.danger { background: rgba(248,113,113,.15); color: var(--err); border: 1px solid rgba(248,113,113,.35); }
+  button.sm { padding: 5px 9px; font-size: 11px; }
+  .spaces-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 18px; background: #100e0c; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .workspace {
+    flex: 1; display: grid; grid-template-columns: 1fr 360px; min-height: 0;
+    transition: grid-template-columns 0.18s ease;
+  }
+  .workspace.wide-focus { grid-template-columns: 1fr 0px; }
+  .workspace.wide-focus .side-pane { display: none; }
+  .main-pane {
+    padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    min-width: 0;
+  }
+  .side-pane {
+    border-left: 1px solid var(--border); background: var(--panel); padding: 14px;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .card h3 {
+    margin: 0 0 10px; font-size: 13px; color: var(--gold);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .sub { font-size: 11px; color: var(--muted); }
+  input, textarea {
+    width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none; font-family: inherit;
+  }
+  input:focus, textarea:focus { border-color: var(--amber); }
+  .notes-area {
+    min-height: 260px; resize: vertical; line-height: 1.7; font-size: 14px;
+    background: #141210;
+  }
+  .links-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
+  }
+  .site-tile {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 10px 12px; border-radius: 11px; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .site-tile:hover { border-color: rgba(244,206,134,.55); background: #26211b; }
+  .tab-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 8px; border-radius: 9px; font-size: 12px; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .tab-item:hover { background: var(--card2); border-color: var(--border); }
+  .tab-item.active { background: rgba(214,137,42,.15); border-color: rgba(244,206,134,.35); }
+  .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .cmd-out {
+    margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--card2);
+    border: 1px solid var(--border); font-size: 12px; white-space: pre-wrap; display: none;
+  }
+  @media (max-width: 860px) {
+    .workspace { grid-template-columns: 1fr; }
+    .side-pane { border-left: 0; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="icons/32.png" alt="ELDO" />
+    <span>ELDO · Open Space</span>
+    <span class="sub" id="spaceSubtitle">넓은 작업공간</span>
+  </div>
+  <div class="row">
+    <button class="sec sm" id="toggleWideFocusBtn" title="오른쪽 패널 접기/펼치기">↔ 캔버스 넓게</button>
+    <button class="sec sm" id="layoutMaxBtn" title="브라우저 창 최대화">⛶ 창 최대화</button>
+    <button class="sec sm" id="layoutFullBtn" title="전체화면 전환">🖥️ 전체화면</button>
+    <button class="sec sm" id="layout70Btn" title="왼쪽 70% 넓은 화면 + 오른쪽 30% 작업창">◧ 70:30 분할</button>
+    <button class="sec sm" id="layout50Btn" title="좌우 50:50 듀얼 화면">◫ 50:50 분할</button>
+    <button class="sm" id="openCmdSideBtn">🎙️ 작업지시 (PC 음성)</button>
+  </div>
+</header>
+
+<div class="spaces-bar">
+  <div class="row" id="spaceTabs"></div>
+  <div class="row">
+    <button class="sec sm" id="launchSpaceAllBtn">🚀 이 공간 사이트 모두 열기</button>
+    <button class="sec sm" id="saveCurrentTabsBtn">💾 현재 열린 탭 저장</button>
+  </div>
+</div>
+
+<div class="workspace" id="workspaceRoot">
+  <section class="main-pane">
+    <!-- Quick Task Command Bar -->
+    <div class="card">
+      <h3>
+        <span>⚡ 빠른 작업지시 & 검색</span>
+        <span class="sub" id="serverPill">서버 확인 중...</span>
+      </h3>
+      <div class="row">
+        <input id="osCmdInput" placeholder="작업 지시 또는 열 URL 입력 (예: 내일 오후 3시 회의 일정 추가해줘 · https://notion.so)" style="flex:1;" />
+        <button id="osCmdSend">실행</button>
+        <button class="sec" id="osDashboardBtn">대시보드 ↗</button>
+      </div>
+      <div class="cmd-out" id="osCmdOut"></div>
+    </div>
+
+    <!-- Space Quick Sites -->
+    <div class="card">
+      <h3>
+        <span>🗂️ <span id="activeSpaceName">업무</span> 공간 바로가기</span>
+        <div class="row">
+          <input id="newSiteName" placeholder="이름" style="width:110px;padding:5px 8px;font-size:11px;" />
+          <input id="newSiteUrl" placeholder="https://..." style="width:190px;padding:5px 8px;font-size:11px;" />
+          <button class="sec sm" id="addSiteBtn">+ 추가</button>
+        </div>
+      </h3>
+      <div class="links-grid" id="spaceLinksGrid"></div>
+    </div>
+
+    <!-- Wide Distraction-Free Canvas Notes -->
+    <div class="card" style="flex:1;display:flex;flex-direction:column;">
+      <h3>
+        <span>📝 넓은 작업 메모장 (<span id="notesSpaceLabel">업무</span> · 자동 저장)</span>
+        <div class="row">
+          <span class="sub" id="notesSavedAt"></span>
+          <button class="sec sm" id="saveToMemoryBtn">🧠 AI 장기 기억에 저장</button>
+        </div>
+      </h3>
+      <textarea id="spaceNotes" class="notes-area" style="flex:1;" placeholder="여기에 자유롭게 아이디어, 회의록, 오늘 할 일을 넓게 적어 두세요. 공간별로 자동 저장됩니다..."></textarea>
+    </div>
+  </section>
+
+  <aside class="side-pane">
+    <div class="card">
+      <h3>
+        <span>🪟 열린 탭 한눈에 보기 (<span id="tabCount">0</span>)</span>
+        <button class="sec sm" id="refreshTabsBtn">↻</button>
+      </h3>
+      <input id="tabSearch" placeholder="탭 검색..." style="margin-bottom:8px;padding:7px 10px;font-size:12px;" />
+      <div id="openTabsList"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>📅 내 일정 확인</span>
+        <button class="sec sm" id="openCalDashBtn">수정·관리 ↗</button>
+      </h3>
+      <div id="osCalList"><div class="sub">불러오는 중...</div></div>
+    </div>
+  </aside>
+</div>
+
+<script src="open-space-app.js"></script>
+</body>
+</html>

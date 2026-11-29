@@ -87,7 +87,15 @@
       <input id="quickCmdInput" placeholder="작업 지시 입력 (예: 유튜브 열어줘, 오늘 일정)" />
       <button id="quickCmdSend">실행</button>
     </div>
-    <button class="side-btn" id="openSidePanelBtn">🎙️ 작업지시 사이드 패널 열기 (PC 음성인식 ◧)</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <button class="side-btn" id="openSidePanelBtn">🎙️ 작업지시 ◧</button>
+      <button class="side-btn" id="openSpaceBtn">◫ Open Space</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px;">
+      <button class="qbtn" id="popWideBtn">⛶ 창 넓게</button>
+      <button class="qbtn" id="popSplit70Btn">◧ 70:30</button>
+      <button class="qbtn" id="popSplit50Btn">◫ 50:50</button>
+    </div>
     <div class="cmd-reply" id="quickCmdReply"></div>
   </div>
 

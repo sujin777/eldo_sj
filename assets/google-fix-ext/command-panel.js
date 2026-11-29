@@ -410,6 +410,11 @@ document.getElementById("clearLogBtn").addEventListener("click", () => {
   document.getElementById("cmdLog").innerHTML = "";
 });
 document.getElementById("refreshCalBtn").addEventListener("click", loadMiniCalendar);
+document.getElementById("openSpaceHeaderBtn").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "ELDO_OPEN_SPACE_HUB" }).catch(() => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("open-space.html") });
+  });
+});
 document.getElementById("openFullBtn").addEventListener("click", () => {
   chrome.tabs.create({ url: SERVER_BASE + "/" });
 });

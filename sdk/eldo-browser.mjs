@@ -190,32 +190,48 @@ export function patchBridgePanelWithCommandButton({ home } = {}) {
 
   const cmdExtId = unpackedExtensionId(cmdExtDir);
   const cmdUrl = `chrome-extension://${cmdExtId}/command-panel.html`;
+  const spaceUrl = `chrome-extension://${cmdExtId}/open-space.html`;
   let htmlChanged = false;
   let jsChanged = false;
 
   let html = readFileSync(panelHtml, "utf8");
-  const btnSnippet =
-    '    <button id="eldoCmdBtn" type="button" title="ELDO · 작업지시 (PC 음성인식 · 비서 · 일정)" style="margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;border:1px solid rgba(244,206,134,.48);background:rgba(244,206,134,.14);color:#f4ce86;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🎙️ 작업지시</button>';
+  const cmdBtnSnippet =
+    '    <button id="eldoCmdBtn" type="button" title="ELDO · 작업지시 (PC 음성인식 · 비서 · 일정)" style="margin-left:auto;margin-right:4px;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(244,206,134,.48);background:rgba(244,206,134,.14);color:#f4ce86;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">🎙️ 작업지시</button>';
+  const spaceBtnSnippet =
+    '    <button id="eldoSpaceBtn" type="button" title="ELDO · Open Space (넓은 작업공간 · 화면 분할)" style="margin-right:6px;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(244,206,134,.48);background:rgba(214,137,42,.22);color:#fff7e8;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">◫ Open Space</button>';
+
   if (!html.includes('id="eldoCmdBtn"') && html.includes('<button id="inboxBtn"')) {
-    html = html.replace('<button id="inboxBtn"', `${btnSnippet}\n    <button id="inboxBtn"`);
+    html = html.replace('<button id="inboxBtn"', `${cmdBtnSnippet}\n${spaceBtnSnippet}\n    <button id="inboxBtn"`);
+    writeFileSync(panelHtml, html, "utf8");
+    htmlChanged = true;
+  } else if (!html.includes('id="eldoSpaceBtn"') && html.includes('<button id="inboxBtn"')) {
+    html = html.replace('<button id="inboxBtn"', `${spaceBtnSnippet}\n    <button id="inboxBtn"`);
     writeFileSync(panelHtml, html, "utf8");
     htmlChanged = true;
   }
 
   let js = readFileSync(panelJs, "utf8");
   const handlerTag = "// ELDO-CMD-PANEL-BTN";
+  const spaceTag = "// ELDO-OPEN-SPACE-BTN";
   const handlerCode = `\n${handlerTag}\n(() => { const b = document.getElementById("eldoCmdBtn"); if (b) b.addEventListener("click", (e) => { e.stopPropagation(); chrome.tabs.create({ url: "${cmdUrl}" }); try { if (chrome.extension.getViews({ type: "popup" }).includes(window)) window.close(); } catch {} }); })();\n`;
+  const spaceCode = `\n${spaceTag}\n(() => { const b = document.getElementById("eldoSpaceBtn"); if (b) b.addEventListener("click", (e) => { e.stopPropagation(); chrome.tabs.create({ url: "${spaceUrl}" }); try { if (chrome.extension.getViews({ type: "popup" }).includes(window)) window.close(); } catch {} }); })();\n`;
   if (!js.includes(handlerTag)) {
     js += handlerCode;
-    writeFileSync(panelJs, js, "utf8");
     jsChanged = true;
   } else if (!js.includes(cmdUrl)) {
     js = js.replace(/chrome-extension:\/\/[a-p]{32}\/command-panel\.html/, cmdUrl);
-    writeFileSync(panelJs, js, "utf8");
     jsChanged = true;
   }
+  if (!js.includes(spaceTag)) {
+    js += spaceCode;
+    jsChanged = true;
+  } else if (!js.includes(spaceUrl)) {
+    js = js.replace(/chrome-extension:\/\/[a-p]{32}\/open-space\.html/, spaceUrl);
+    jsChanged = true;
+  }
+  if (jsChanged) writeFileSync(panelJs, js, "utf8");
 
-  return { patched: htmlChanged || jsChanged, cmdExtId, cmdUrl };
+  return { patched: htmlChanged || jsChanged, cmdExtId, cmdUrl, spaceUrl };
 }
 
 /** Install/refresh the ELDO · 작업지시 & Google Services Fix MV3 extension (PC voice, speed overlay, 9oo91e fix, Google email). */

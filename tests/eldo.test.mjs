@@ -1217,13 +1217,19 @@ test("ELDO Task Command icon/SidePanel extension, Workspace panel patch, and PC 
   assert.equal(ext.installed, true);
   assert.ok(existsSync(join(ext.path, "command-panel.html")));
   assert.ok(existsSync(join(ext.path, "command-panel.js")));
+  assert.ok(existsSync(join(ext.path, "open-space.html")));
+  assert.ok(existsSync(join(ext.path, "open-space.js")));
+  assert.ok(existsSync(join(ext.path, "open-space-app.js")));
   assert.ok(existsSync(join(ext.path, "icons", "32.png")));
   const manifest = JSON.parse(readFileSync(join(ext.path, "manifest.json"), "utf8"));
   assert.equal(manifest.name, "ELDO · 작업지시");
   assert.equal(manifest.side_panel?.default_path, "command-panel.html");
+  assert.ok(manifest.content_scripts.some((c) => c.js?.includes("open-space.js")));
   assert.equal(ext.workspacePatch?.patched, true);
   assert.match(readFileSync(join(bridgeDir, "panel.html"), "utf8"), /id="eldoCmdBtn"/);
+  assert.match(readFileSync(join(bridgeDir, "panel.html"), "utf8"), /id="eldoSpaceBtn"/);
   assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /command-panel\.html/);
+  assert.match(readFileSync(join(bridgeDir, "panel.js"), "utf8"), /open-space\.html/);
 
   const srv = await startMobileServer({
     host: "127.0.0.1",
