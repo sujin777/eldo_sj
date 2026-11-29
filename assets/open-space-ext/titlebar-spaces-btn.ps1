@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   ELDO Titlebar 2x2 Grid (Spaces) Button Overlay (Windows)
   - Crisp GDI+ Anti-Aliased 2x2 rounded-square grid icon beside ELDO's Minimize (─) button
