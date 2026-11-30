@@ -25,7 +25,7 @@
 <h3>Connect Once. Let It Run.</h3>
 
 <p>
-  14 autonomous AI agents. One browser. <b>You hold the keys.</b><br />
+  13 open-source AI agents. One browser. <b>You hold the keys.</b><br />
   <sub>Claude Code · Codex · Antigravity · Cursor · Zero npm dependencies · MIT</sub>
 </p>
 
@@ -297,7 +297,7 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 </details>
 
 <p align="center">
-  <img src="docs/cli-preview.png" alt="ELDO CLI — 14 Autonomous AI Agents" width="100%" />
+  <img src="docs/cli-preview.png" alt="ELDO CLI — 13 Open-Source AI Agents" width="100%" />
 </p>
 
 <br />
@@ -312,19 +312,21 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 
 <br />
 
-## 14 Agents · One Browser
+## 13 Open-Source Agents · One Browser
 
-### Operations & HQ (7) — `Works with ELDO`
+### Browser-Powered Operations (6) — `Works with ELDO`
 
 | ID | Agent | Role |
 | :--- | :--- | :--- |
-| `hq` | [**Autonomous HQ**](https://github.com/wonseokjung/connect-ai-autonomous-company) | Command center uniting AI agents, automations & ELDO |
 | `developer` | [**AI Developer**](https://github.com/wonseokjung/connect-ai-developer) | Payments (Toss, Stripe, Paddle), DB, GitHub & live deploy |
 | `accountant` | [**Tax & Hometax**](https://github.com/wonseokjung/connect-ai-accountant) | Receipts, cards & Hometax in your logged-in browser |
 | `marketer` | [**24/7 Marketer**](https://github.com/wonseokjung/connect-ai-marketer) | 8 agents across YouTube Studio, X, Threads & Instagram |
 | `writer` | [**Autonomous Writer**](https://github.com/wonseokjung/connect-ai-writer) | Research, fact-checked posts in your voice & browser drafts |
 | `analyst` | [**Biz Analyst**](https://github.com/wonseokjung/reversebusiness) | Dissect any business URL and architect your own version |
 | `image` | [**AI Image**](https://github.com/wonseokjung/connect-ai-image) | Local ComfyUI + FLUX or browser Gemini/ChatGPT studio |
+
+> **Looking for Autonomous HQ (`hq`)?**  
+> Autonomous HQ graduated from an open-source repo into the standalone desktop app **[OPCT (https://opct.ai)](https://opct.ai)** (free for macOS & Windows). All 13 agents above remain public MIT open-source.
 
 ### Creative & Media Studio (7)
 
@@ -350,10 +352,10 @@ Measured live on Windows 11 with `eldo_sj` v1.3.0 (`ext` mode · `bridge: true`,
 npx sujin777/eldo_sj hire --team solo-founder --dry-run
 
 # Hire into Claude Code, Antigravity, Codex, or Cursor
-npx sujin777/eldo_sj hire --team solo-founder --yes   # HQ + Dev + Accountant + Marketer + Writer + Analyst
-npx sujin777/eldo_sj hire --team browser-crew --yes   # All 7 Browser-Powered Agents
+npx sujin777/eldo_sj hire --team solo-founder --yes   # Dev + Accountant + Marketer + Writer + Analyst
+npx sujin777/eldo_sj hire --team browser-crew --yes   # All 6 Browser-Powered Agents
 npx sujin777/eldo_sj hire --team studio --yes         # All 7 Studio Agents
-npx sujin777/eldo_sj hire --all --yes                 # All 14 Agents
+npx sujin777/eldo_sj hire --all --yes                 # All 13 Open-Source Agents
 
 # Ready-to-paste trigger prompts, lifecycle & live automation check
 npx sujin777/eldo_sj prompts --ready

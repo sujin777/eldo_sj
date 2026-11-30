@@ -25,7 +25,7 @@
 <h3>사람은 단 한 명. 회사는 24시간 완전 자동화.</h3>
 
 <p>
-  14명의 자율 AI 직원. 단 하나의 브라우저. <b>열쇠는 대표님 손에.</b><br />
+  13명의 오픈소스 AI 직원. 단 하나의 브라우저. <b>열쇠는 대표님 손에.</b><br />
   <sub>Claude Code · Codex · Antigravity · Cursor · Zero npm deps · MIT</sub>
 </p>
 
@@ -338,7 +338,7 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
 </details>
 
 <p align="center">
-  <img src="docs/cli-preview.png" alt="ELDO CLI — 14명의 오픈소스 AI 직원" width="100%" />
+  <img src="docs/cli-preview.png" alt="ELDO CLI — 13명의 오픈소스 AI 직원" width="100%" />
 </p>
 
 <br />
@@ -353,19 +353,21 @@ Windows 11 + `eldo_sj` v1.3.0 (`ext` 모드 · `bridge: true`, 봇 차단/CAPTCH
 
 <br />
 
-## 14 Agents · One Browser
+## 13 Open-Source Agents · One Browser
 
-### 실무 & 본사 (7) — `Works with ELDO`
+### 브라우저 연동 실무 AI 직원 (6) — `Works with ELDO`
 
 | ID | AI 직원 | 역할 |
 | :--- | :--- | :--- |
-| `hq` | [**Autonomous HQ**](https://github.com/wonseokjung/connect-ai-autonomous-company) | AI 직원 · 오토메이션 · ELDO 통합 본사 OS |
 | `developer` | [**AI Developer**](https://github.com/wonseokjung/connect-ai-developer) | 결제(토스·스트라이프 등) · DB · GitHub · 라이브 배포 |
 | `accountant` | [**Tax & Hometax**](https://github.com/wonseokjung/connect-ai-accountant) | 홈택스 · 카드 · 영수증 자동 수집 |
 | `marketer` | [**24/7 Marketer**](https://github.com/wonseokjung/connect-ai-marketer) | 유튜브 스튜디오 · X · 쓰레드 · 인스타 8인 마케팅 팀 |
 | `writer` | [**Autonomous Writer**](https://github.com/wonseokjung/connect-ai-writer) | 트렌드 · 팩트체크 · 내 말투 초안 자동 저장 |
 | `analyst` | [**Biz Analyst**](https://github.com/wonseokjung/reversebusiness) | URL 하나로 사업 구조 해부 및 내 버전 기획 |
 | `image` | [**AI Image**](https://github.com/wonseokjung/connect-ai-image) | 로컬 ComfyUI + FLUX · 브라우저 이미지 스튜디오 |
+
+> **Autonomous HQ (`hq`)를 찾으시나요?**  
+> 구 `hq` 본사 에이전트는 비공개 전환 후 독립 데스크톱 앱 **[OPCT (https://opct.ai)](https://opct.ai)** 로 별도 출시되었습니다 (macOS · Windows 무료 설치). 위 13명의 오픈소스 AI 직원은 그대로 MIT 오픈소스로 무료 설치하실 수 있습니다.
 
 ### 크리에이티브 & 스튜디오 (7)
 

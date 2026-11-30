@@ -12,15 +12,15 @@
       "id": "solo-founder",
       "name": "Solo Founder Core",
       "nameKo": "1인 자율 기업 필수 팀",
-      "description": "HQ + Browser-powered Developer, Accountant, Marketer, Writer, and Business Analyst.",
-      "members": ["hq", "developer", "accountant", "marketer", "writer", "analyst"]
+      "description": "Browser-powered Developer, Accountant, Marketer, Writer, and Business Analyst.",
+      "members": ["developer", "accountant", "marketer", "writer", "analyst"]
     },
     {
       "id": "browser-crew",
-      "name": "All 7 Browser-Powered Employees",
-      "nameKo": "브라우저 연동 AI 직원 7인 풀세트",
-      "description": "Every AI employee that works inside ELDO: HQ, Dev, Tax, Marketer, Writer, Analyst & Image.",
-      "members": ["hq", "developer", "accountant", "marketer", "writer", "analyst", "image"]
+      "name": "All 6 Browser-Powered Employees",
+      "nameKo": "브라우저 연동 AI 직원 6인 풀세트",
+      "description": "Every open-source AI employee that works inside ELDO: Dev, Tax, Marketer, Writer, Analyst & Image.",
+      "members": ["developer", "accountant", "marketer", "writer", "analyst", "image"]
     },
     {
       "id": "growth",
@@ -40,41 +40,32 @@
       "id": "engineering",
       "name": "AI Product Engineering",
       "nameKo": "AI 제품 개발 팀",
-      "description": "Full-stack builder, business reverse-engineering, interactive 3D/XR, and HQ.",
-      "members": ["hq", "developer", "analyst", "three", "xr"]
+      "description": "Full-stack builder, business reverse-engineering, and interactive 3D/XR.",
+      "members": ["developer", "analyst", "three", "xr"]
     },
     {
       "id": "all",
-      "name": "Full Autonomous Company (All 14)",
-      "nameKo": "전체 14명 AI 직원 풀세트",
-      "description": "Every open-source AI employee in the CONNECT AI LAB ecosystem.",
+      "name": "Full Open-Source Crew (All 13)",
+      "nameKo": "전체 13명 오픈소스 AI 직원 풀세트",
+      "description": "Every public MIT open-source AI employee in the CONNECT AI LAB ecosystem. (HQ graduated to standalone desktop app OPCT at https://opct.ai)",
       "members": [
-        "hq", "developer", "accountant", "marketer", "writer", "analyst", "image",
+        "developer", "accountant", "marketer", "writer", "analyst", "image",
         "slides", "three", "motion", "video-motion", "xr", "product-photo", "localizer"
       ]
     }
   ],
-  "employees": [
+  "standaloneApps": [
     {
       "id": "hq",
-      "name": "Autonomous Company HQ",
-      "nameKo": "AI 자율 회사 본사",
-      "short": "Autonomous HQ",
-      "tag": "OS · HQ",
-      "category": "browser-native",
-      "usesBrowser": true,
-      "repo": "wonseokjung/connect-ai-autonomous-company",
-      "url": "https://github.com/wonseokjung/connect-ai-autonomous-company",
-      "version": "2.0.0",
-      "skillName": "aihq-employee",
-      "skillAliases": ["aihq-employee", "connect-ai-hq"],
-      "install": ["npx", "github:wonseokjung/connect-ai-autonomous-company", "connect", "--yes"],
-      "runCommand": "npx github:wonseokjung/connect-ai-autonomous-company",
-      "summary": "Local zero-dep OS connecting your life, AI employees, automations, and ELDO browser.",
-      "summaryKo": "삶 · AI 직원 · 오토메이션 · 브라우저를 하나로 연결하는 로컬 AI 자율 회사 본사.",
-      "promptKo": "본사 일 해 줘. 내 할 일 확인하고 우선순위 높은 업무부터 진행해 줘.",
-      "promptEn": "Check my HQ tasks, claim the top priority item, and start working."
-    },
+      "aliases": ["opct", "aihq-employee", "connect-ai-hq"],
+      "name": "OPCT (formerly Autonomous HQ)",
+      "nameKo": "OPCT (구 AI 자율 회사 본사 · 독립 데스크톱 앱)",
+      "url": "https://opct.ai",
+      "noteEn": "Autonomous HQ graduated from an open-source repo into the standalone desktop app OPCT (macOS & Windows). Download free at https://opct.ai",
+      "noteKo": "HQ 에이전트는 비공개 전환 후 독립 데스크톱 앱 OPCT(macOS · Windows)로 별도 출시되었습니다. https://opct.ai 에서 무료 설치하실 수 있습니다."
+    }
+  ],
+  "employees": [
     {
       "id": "developer",
       "name": "AI Full-Stack Developer",

@@ -124,16 +124,13 @@ function writeMockHome(dir, { port, token = "secret-test-token", daemonPid = pro
   }
 }
 
-test("registry has 7 browser-powered + 7 studio AI employees, 2 companions, verified prompts, and valid teams", () => {
-  assert.equal(REG.employees.length, 14);
+test("registry has 6 browser-powered + 7 studio public open-source AI employees, OPCT standalone redirect, and valid teams", () => {
+  assert.equal(REG.employees.length, 13);
   assert.equal(REG.companions.length, 2);
   assert.equal(REG.website, "https://eldobrowser.com");
-  assert.equal(REG.employees.filter((e) => e.usesBrowser).length, 7);
+  assert.equal(REG.employees.filter((e) => e.usesBrowser).length, 6);
   assert.equal(REG.employees.filter((e) => !e.usesBrowser).length, 7);
-
-  const hq = REG.employees.find((e) => e.id === "hq");
-  assert.equal(hq.skillName, "aihq-employee");
-  assert.ok(hq.skillAliases.includes("aihq-employee"));
+  assert.ok(!REG.employees.some((e) => /connect-ai-autonomous-company/.test(e.url || "")), "private repo must not be in public install catalog");
   const three = REG.employees.find((e) => e.id === "three");
   assert.deepEqual(three.install, ["npx", "github:wonseokjung/connect-ai-three", "install"]);
 
@@ -156,37 +153,42 @@ test("registry has 7 browser-powered + 7 studio AI employees, 2 companions, veri
   }
 });
 
-test("CLI list --json, info, prompts, and hire --dry-run --json return verified data cleanly", () => {
+test("CLI list --json, info, prompts, hire --dry-run --json, and hq -> opct.ai standalone redirect work cleanly", () => {
   const r = runCli(["list", "--json"]);
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.equal(out.employees.length, 14);
+  assert.equal(out.employees.length, 13);
   assert.equal(out.teams.length, 6);
   assert.equal(out.website, "https://eldobrowser.com");
 
-  const info = runCli(["info", "hq", "--json"]);
-  assert.equal(info.status, 0, info.stderr);
-  const hqInfo = JSON.parse(info.stdout);
-  assert.equal(hqInfo.skillName, "aihq-employee");
-  assert.ok(hqInfo.promptKo.length > 5);
+  // Asking about legacy `hq` gracefully directs users to https://opct.ai instead of 404
+  const hqInfo = runCli(["info", "hq", "--json"]);
+  assert.equal(hqInfo.status, 0, hqInfo.stderr);
+  const parsedHq = JSON.parse(hqInfo.stdout);
+  assert.equal(parsedHq.standaloneApp, true);
+  assert.equal(parsedHq.url, "https://opct.ai");
+
+  const hqHire = runCli(["hire", "hq", "--dry-run"]);
+  assert.equal(hqHire.status, 0, hqHire.stderr);
+  assert.match(hqHire.stdout, /https:\/\/opct\.ai/);
 
   const prompts = runCli(["prompts", "--browser", "--json"]);
   assert.equal(prompts.status, 0, prompts.stderr);
-  assert.equal(JSON.parse(prompts.stdout).length, 7);
+  assert.equal(JSON.parse(prompts.stdout).length, 6);
 
   const hirePlan = runCli(["hire", "--team", "browser-crew", "--dry-run", "--ref", "v1.0.0", "--json"]);
   assert.equal(hirePlan.status, 0, hirePlan.stderr);
   const plan = JSON.parse(hirePlan.stdout);
   assert.equal(plan.dryRun, true);
-  assert.equal(plan.count, 7);
+  assert.equal(plan.count, 6);
   assert.ok(plan.items.every((i) => i.command[1].endsWith("#v1.0.0")));
 });
 
-test("CLI hire --team browser-crew --dry-run previews all 7 browser employees without executing", () => {
+test("CLI hire --team browser-crew --dry-run previews all 6 browser employees without executing", () => {
   const r = runCli(["hire", "--team", "browser-crew", "--dry-run"]);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /HIRE PLAN \(DRY RUN\)/);
-  assert.match(r.stdout, /7 selected/);
+  assert.match(r.stdout, /6 selected/);
   assert.match(r.stdout, /accountant/);
   assert.match(r.stdout, /image/);
 });
@@ -198,7 +200,7 @@ test("CLI doctor --json, download, skill --install --dir, and remove lifecycle w
     const d = runCli(["doctor", "--json"], { ELDO_HOME: tmpHome, CONNECT_AI_HOME: tmpHome });
     assert.equal(d.status, 0, d.stderr);
     const parsed = JSON.parse(d.stdout);
-    assert.equal(parsed.totalCatalogEmployees, 14);
+    assert.equal(parsed.totalCatalogEmployees, 13);
     assert.equal(parsed.downloadUrl, "https://eldobrowser.com");
     assert.equal(parsed.eldoBrowser.reachable, false);
 

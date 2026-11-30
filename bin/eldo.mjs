@@ -279,12 +279,12 @@ function heroBanner({ browser = null, dirs = null, installedCount = null } = {})
 
   const crewStatus = installedCount !== null
     ? `${progressBar(installedCount, REG.employees.length, 14)}  ${bold(ok(`${installedCount}`))} ${dim(`/ ${REG.employees.length} ready`)}`
-    : `${soft("14 Open-Source AI Employees")} ${dim("· Zero deps · MIT")}`;
+    : `${soft("13 Open-Source AI Employees")} ${dim("· Zero deps · MIT")}`;
 
   const meta = [
     `${goldBadge(bold(" ELDO "))} ${darkPill(` v${PKG.version} `)}  ${bold(goldHi("ONE HUMAN. A FULL COMPANY. ON AUTOPILOT."))}`,
     `${white("사람은 단 한 명. 회사는 24시간 완전 자동화")} ${dim("· CONNECT AI LAB")}`,
-    `${gold("↗")} ${pearl("https://eldobrowser.com")}   ${dim("14 AI Employees · On-Device · You Hold the Keys")}`,
+    `${gold("↗")} ${pearl("https://eldobrowser.com")}   ${dim("13 AI Employees · On-Device · You Hold the Keys")}`,
     `${dim("Browser")}  ${bStatus}`,
     `${dim("Crew   ")}  ${crewStatus}`,
   ];
@@ -338,7 +338,7 @@ function cmdList() {
 
   const W = termWidth();
   const groups = [
-    ["browser-native", "BROWSER-POWERED AI EMPLOYEES & HQ (7)", darkPill(" Works with ELDO "), true],
+    ["browser-native", "BROWSER-POWERED AI EMPLOYEES (6)", darkPill(" Works with ELDO "), true],
     ["studio", "CREATIVE, MEDIA & GLOBAL STUDIO EMPLOYEES (7)", dim("MIT Open Source"), false],
   ];
 
@@ -380,12 +380,31 @@ function cmdList() {
   console.log("");
 }
 
+function findStandaloneApp(id) {
+  const key = String(id || "").toLowerCase().trim();
+  return (REG.standaloneApps || []).find((a) => a.id === key || (a.aliases || []).includes(key)) || null;
+}
+
 function cmdInfo() {
   const id = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   if (!id) {
     console.error(`Usage: ${CLI_CMD} info <employee-id> [--json]`);
     console.error(`Valid IDs: ${REG.employees.map((e) => e.id).join(", ")}`);
     process.exit(1);
+  }
+  const app = findStandaloneApp(id);
+  if (app) {
+    if (hasFlag("--json")) {
+      console.log(JSON.stringify({ ...app, standaloneApp: true }, null, 2));
+      return;
+    }
+    header();
+    console.log(sectionHeader(`${app.name} (${app.nameKo})`, { accent: true, tag: goldBadge(" DESKTOP APP ") }));
+    console.log(railLine(`${gold("↗")} ${bold(goldHi(app.url))}`, { accent: true }));
+    console.log(railLine(`  ${white(app.noteKo)}`, { accent: true }));
+    console.log(railLine(`  ${dim(app.noteEn)}`, { accent: true }));
+    console.log("");
+    return;
   }
   const emp = REG.employees.find((e) => e.id === id || e.skillName === id || (e.skillAliases || []).includes(id));
   if (!emp) {
@@ -504,16 +523,32 @@ function resolveSelection({ allowEmpty = false } = {}) {
 
   const unique = [...new Set(ids)];
   const map = new Map(REG.employees.map((e) => [e.id, e]));
-  const unknown = unique.filter((id) => !map.has(id));
+  const standaloneHits = [];
+  const kept = [];
+  const unknown = [];
+  for (const id of unique) {
+    if (map.has(id)) kept.push(id);
+    else {
+      const app = findStandaloneApp(id);
+      if (app) standaloneHits.push(app);
+      else unknown.push(id);
+    }
+  }
+  for (const app of standaloneHits) {
+    console.log(`\n  ${gold("◆")} ${bold(white(app.name))} → ${bold(goldHi(app.url))}`);
+    console.log(`    ${soft(app.noteKo)}`);
+    console.log(`    ${dim(app.noteEn)}\n`);
+  }
   if (unknown.length) {
     console.error(`Unknown employee ID(s): ${unknown.join(", ")}`);
     console.error(`Valid IDs: ${REG.employees.map((e) => e.id).join(", ")}`);
     process.exit(1);
   }
-  return unique.map((id) => map.get(id));
+  return kept.map((id) => map.get(id));
 }
 
 function executeInstallPlan(selected, { mode = "hire" } = {}) {
+  if (!selected.length) return;
   const dryRun = hasFlag("--dry-run") || !hasFlag("--yes");
   const refOverride = flagVal("--ref");
   const latest = hasFlag("--latest");
@@ -1537,7 +1572,7 @@ function cmdHelp() {
   console.log(railLine(`${padRight(amber("voice [status|setup|serve|enroll|verify]"), 40)} ${soft("Owner-only SpeechBrain (ECAPA-TDNN) voice guard & isolated venv")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("calendar [list|add|delete|connect|sync]"), 40)} ${soft("Manage ELDO & bidirectional Google Calendar events")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("benchmark [--category|--dry-run|--json]"), 40)} ${soft("Run 21 monetization platform automation benchmark in ELDO")}`, { accent: true }));
-  console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 14 open-source AI Employees & tools")}`, { accent: true }));
+  console.log(railLine(`${padRight(amber("list [--json]"), 40)} ${soft("Browse all 13 open-source AI Employees & tools")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("info <id> [--json]"), 40)} ${soft("Inspect one employee's repo, status & verified prompts")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("prompts [--browser|--studio|--ready]"), 40)} ${soft("Print copy-paste trigger prompts from SKILL.md")}`, { accent: true }));
   console.log(railLine(`${padRight(amber("teams [--json]"), 40)} ${soft("View curated Autonomous Company starter teams")}`, { accent: true }));
