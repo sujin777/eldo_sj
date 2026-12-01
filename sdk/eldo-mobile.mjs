@@ -58,6 +58,16 @@ const STATIC_ASSETS = {
   "/assets/pcm-worklet.js": { file: "pcm-worklet.js", type: "application/javascript; charset=utf-8" },
 };
 
+const staticAssetCache = new Map();
+function readStaticAsset(file) {
+  let buf = staticAssetCache.get(file);
+  if (!buf) {
+    buf = readFileSync(join(MOBILE_UI_DIR, file));
+    staticAssetCache.set(file, buf);
+  }
+  return buf;
+}
+
 function safeEq(a, b) {
   if (!a || !b) return false;
   const x = Buffer.from(String(a));
@@ -226,13 +236,13 @@ export async function startMobileServer({
       }
       if (pathname === "/" || pathname === "/index.html") {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-        res.end(readFileSync(join(MOBILE_UI_DIR, "index.html"), "utf8"));
+        res.end(readStaticAsset("index.html"));
         return;
       }
       if (STATIC_ASSETS[pathname]) {
         const asset = STATIC_ASSETS[pathname];
         res.writeHead(200, { "content-type": asset.type, "cache-control": "no-store" });
-        res.end(readFileSync(join(MOBILE_UI_DIR, asset.file), "utf8"));
+        res.end(readStaticAsset(asset.file));
         return;
       }
       if (pathname === "/api/health") {

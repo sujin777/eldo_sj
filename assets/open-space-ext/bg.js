@@ -2,6 +2,20 @@
  * ELDO · Open Space (Ego-Lite-style Spaces Grid & Thumbnail Switcher)
  */
 const spaceThumbnails = new Map();
+const captureTimers = new Map();
+
+function scheduleCapture(windowId, delayMs = 250) {
+  if (!windowId || windowId < 0) return;
+  const prev = captureTimers.get(windowId);
+  if (prev) clearTimeout(prev);
+  captureTimers.set(
+    windowId,
+    setTimeout(() => {
+      captureTimers.delete(windowId);
+      captureWindowThumbnail(windowId);
+    }, delayMs),
+  );
+}
 
 async function captureWindowThumbnail(windowId) {
   if (!windowId || windowId < 0) return null;
@@ -63,25 +77,25 @@ async function listSpaceWindows() {
     chrome.storage.local.get(["eldoSpacesMeta"]),
   ]);
   const names = data.eldoSpacesMeta?.names || {};
-  const list = [];
-  for (let i = 0; i < (wins || []).length; i++) {
-    const w = wins[i];
-    const activeTab = (w.tabs || []).find((t) => t.active) || (w.tabs || [])[0];
-    let thumb = spaceThumbnails.get(String(w.id)) || null;
-    if (!thumb && w.focused) {
-      thumb = await captureWindowThumbnail(w.id);
-    }
-    list.push({
-      id: w.id,
-      focused: Boolean(w.focused),
-      name: names[String(w.id)] || (i === 0 ? "Space" : `Space ${i + 1}`),
-      tabCount: (w.tabs || []).length,
-      activeTitle: activeTab?.title || "새 탭",
-      activeUrl: activeTab?.url || "",
-      favIconUrl: activeTab?.favIconUrl || "",
-      thumbnail: thumb,
-    });
-  }
+  const list = await Promise.all(
+    (wins || []).map(async (w, i) => {
+      const activeTab = (w.tabs || []).find((t) => t.active) || (w.tabs || [])[0];
+      let thumb = spaceThumbnails.get(String(w.id)) || null;
+      if (!thumb && w.focused) {
+        thumb = await captureWindowThumbnail(w.id);
+      }
+      return {
+        id: w.id,
+        focused: Boolean(w.focused),
+        name: names[String(w.id)] || (i === 0 ? "Space" : `Space ${i + 1}`),
+        tabCount: (w.tabs || []).length,
+        activeTitle: activeTab?.title || "새 탭",
+        activeUrl: activeTab?.url || "",
+        favIconUrl: activeTab?.favIconUrl || "",
+        thumbnail: thumb,
+      };
+    }),
+  );
   return list;
 }
 
@@ -90,17 +104,26 @@ chrome.action.onClicked.addListener(async (tab) => {
 });
 
 chrome.tabs.onActivated.addListener(({ windowId }) => {
-  setTimeout(() => captureWindowThumbnail(windowId), 250);
+  scheduleCapture(windowId, 250);
 });
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete" && tab?.active && tab.windowId) {
-    setTimeout(() => captureWindowThumbnail(tab.windowId), 300);
+    scheduleCapture(tab.windowId, 300);
   }
 });
 
 chrome.windows.onFocusChanged.addListener((windowId) => {
-  if (windowId > 0) setTimeout(() => captureWindowThumbnail(windowId), 250);
+  if (windowId > 0) scheduleCapture(windowId, 250);
+});
+
+chrome.windows.onRemoved.addListener((windowId) => {
+  spaceThumbnails.delete(String(windowId));
+  const t = captureTimers.get(windowId);
+  if (t) {
+    clearTimeout(t);
+    captureTimers.delete(windowId);
+  }
 });
 
 chrome.commands?.onCommand?.addListener(async (command) => {

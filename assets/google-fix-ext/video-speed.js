@@ -297,15 +297,29 @@
       }
 
       if (!isVideoEligible(video)) {
-        ctrl.host.style.display = "none";
+        if (ctrl.lastDisplay !== "none") {
+          ctrl.host.style.display = "none";
+          ctrl.lastDisplay = "none";
+        }
         ctrl.panel.classList.remove("visible");
         continue;
       }
 
       const rect = video.getBoundingClientRect();
-      ctrl.host.style.display = "block";
-      ctrl.host.style.top = `${Math.max(8, Math.round(rect.top + 12))}px`;
-      ctrl.host.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right + 12))}px`;
+      const topStr = `${Math.max(8, Math.round(rect.top + 12))}px`;
+      const rightStr = `${Math.max(8, Math.round(window.innerWidth - rect.right + 12))}px`;
+      if (ctrl.lastDisplay !== "block") {
+        ctrl.host.style.display = "block";
+        ctrl.lastDisplay = "block";
+      }
+      if (ctrl.lastTop !== topStr) {
+        ctrl.host.style.top = topStr;
+        ctrl.lastTop = topStr;
+      }
+      if (ctrl.lastRight !== rightStr) {
+        ctrl.host.style.right = rightStr;
+        ctrl.lastRight = rightStr;
+      }
 
       const inHotZone = isPointerInTopRightHotZone(rect, lastPointer.x, lastPointer.y);
       const shouldShow = ctrl.hovered || inHotZone || Boolean(ctrl.flashTimer);
@@ -314,14 +328,29 @@
   }
 
   function scheduleUpdate() {
-    if (rafId !== null) return;
+    if (rafId !== null || controllers.size === 0) return;
     rafId = window.requestAnimationFrame(updateAllPositions);
   }
 
+  let scanTimer = null;
   function scanVideos() {
+    scanTimer = null;
     const videos = document.querySelectorAll("video");
     for (const v of videos) attachController(v);
-    scheduleUpdate();
+    if (controllers.size > 0) scheduleUpdate();
+  }
+
+  function scheduleScan() {
+    if (scanTimer !== null) return;
+    scanTimer = window.setTimeout(scanVideos, 120);
+  }
+
+  function hasVideoNode(nodeList) {
+    for (const n of nodeList) {
+      if (n.nodeType !== 1) continue;
+      if (n.nodeName === "VIDEO" || (n.firstElementChild && n.querySelector("video"))) return true;
+    }
+    return false;
   }
 
   // Track pointer position globally so hover works even if the site puts a transparent click-layer over <video>
@@ -377,7 +406,14 @@
     else if (e.key === "\\") setVideoRate(targetVideo, ctrl, 1.0, true);
   });
 
-  const observer = new MutationObserver(() => scanVideos());
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if ((m.addedNodes.length && hasVideoNode(m.addedNodes)) || (controllers.size > 0 && m.removedNodes.length && hasVideoNode(m.removedNodes))) {
+        scheduleScan();
+        return;
+      }
+    }
+  });
   observer.observe(document.documentElement || document, { childList: true, subtree: true });
 
   scanVideos();

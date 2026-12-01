@@ -35,37 +35,8 @@ import {
   startBrowser,
   stopBrowser,
 } from "../sdk/eldo-browser.mjs";
-import {
-  listServices,
-  checkAuthStatus,
-  detectLiveGoogleAccount,
-  loginService,
-  listProfiles,
-  createProfile,
-  useProfile,
-  deleteProfile,
-  discoverLocalBrowsers,
-  importBookmarks,
-} from "../sdk/eldo-auth.mjs";
-import {
-  ensureAssistantWorkspace,
-  loadAssistantConfig,
-  saveAssistantConfig,
-  appendMemory,
-  searchMemory,
-  listSchedules,
-  addSchedule,
-  loadAssistantTools,
-  runAssistantTurn,
-} from "../sdk/eldo-assistant.mjs";
-import { startMobileServer } from "../sdk/eldo-mobile.mjs";
-import {
-  listBenchmarkPlatforms,
-  runLiveBenchmark,
-  formatBenchmarkMarkdown,
-} from "../sdk/eldo-benchmark.mjs";
-import { runVoiceCommand, runCalendarCommand } from "./commands/voice-calendar.mjs";
-import { runRemoteCommand } from "./commands/remote.mjs";
+// Heavy SDK & subcommand modules (eldo-auth, eldo-assistant, eldo-mobile, eldo-benchmark, voice-calendar, remote)
+// are dynamically imported inside their command handlers to keep CLI startup fast.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -814,6 +785,7 @@ async function cmdSetup() {
     }
   }
 
+  const { ensureAssistantWorkspace } = await import("../sdk/eldo-assistant.mjs");
   const assistantWs = ensureAssistantWorkspace();
   if (!json) {
     console.log(railLine(`${ok("✓")} Personal AI Assistant: ${white(assistantWs.dir)} ${dim("(SOUL.md · USER.md · MEMORY.md · plugins/)")}`, { accent: true }));
@@ -947,6 +919,7 @@ function cmdPatch() {
 }
 
 async function cmdLogin() {
+  const { listServices, loginService } = await import("../sdk/eldo-auth.mjs");
   const target = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   if (!target) {
     const services = listServices();
@@ -988,6 +961,7 @@ async function cmdLogin() {
 }
 
 async function cmdAuth() {
+  const { detectLiveGoogleAccount, checkAuthStatus } = await import("../sdk/eldo-auth.mjs");
   const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const sub = pos[0] || "status";
   const filterIds = sub === "status" ? pos.slice(1) : pos;
@@ -1028,6 +1002,7 @@ async function cmdAuth() {
 }
 
 async function cmdGoogle() {
+  const { checkAuthStatus, detectLiveGoogleAccount } = await import("../sdk/eldo-auth.mjs");
   const profile = flagVal("--profile") || undefined;
   const live = hasFlag("--refresh") || hasFlag("--live") || !checkAuthStatus({ profile }).googleAccount?.email;
   let liveResult = null;
@@ -1057,7 +1032,8 @@ async function cmdGoogle() {
   console.log("");
 }
 
-function cmdProfile() {
+async function cmdProfile() {
+  const { createProfile, useProfile, deleteProfile, listProfiles } = await import("../sdk/eldo-auth.mjs");
   const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const sub = pos[0] || "list";
   const name = pos[1];
@@ -1122,7 +1098,8 @@ function cmdProfile() {
   console.log("");
 }
 
-function cmdImport() {
+async function cmdImport() {
+  const { discoverLocalBrowsers, importBookmarks } = await import("../sdk/eldo-auth.mjs");
   const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const sub = pos[0] || "bookmarks";
 
@@ -1193,6 +1170,17 @@ function cmdImport() {
 }
 
 async function cmdAssistant() {
+  const {
+    ensureAssistantWorkspace,
+    loadAssistantConfig,
+    saveAssistantConfig,
+    appendMemory,
+    searchMemory,
+    listSchedules,
+    addSchedule,
+    loadAssistantTools,
+    runAssistantTurn,
+  } = await import("../sdk/eldo-assistant.mjs");
   const pos = rest.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const sub = pos[0] || "init";
 
@@ -1318,6 +1306,7 @@ async function cmdAssistant() {
 }
 
 async function cmdMobile() {
+  const { startMobileServer } = await import("../sdk/eldo-mobile.mjs");
   const port = Number(flagVal("--port")) || 8765;
   const host = flagVal("--host") || "0.0.0.0";
   const enableHttps = hasFlag("--https");
@@ -1405,6 +1394,7 @@ async function cmdMobile() {
 }
 
 async function cmdBenchmark() {
+  const { listBenchmarkPlatforms, runLiveBenchmark, formatBenchmarkMarkdown } = await import("../sdk/eldo-benchmark.mjs");
   const category = flagVal("--category") || null;
   const idsRaw = flagVal("--ids");
   const ids = idsRaw ? idsRaw.split(",").map((s) => s.trim()).filter(Boolean) : null;
@@ -1467,6 +1457,7 @@ async function cmdBenchmark() {
 }
 
 async function cmdVoice() {
+  const { runVoiceCommand } = await import("./commands/voice-calendar.mjs");
   return runVoiceCommand({
     rest,
     VALUE_FLAGS,
@@ -1478,6 +1469,7 @@ async function cmdVoice() {
 }
 
 async function cmdCalendar() {
+  const { runCalendarCommand } = await import("./commands/voice-calendar.mjs");
   return runCalendarCommand({
     rest,
     VALUE_FLAGS,
@@ -1489,6 +1481,7 @@ async function cmdCalendar() {
 }
 
 async function cmdRemote() {
+  const { runRemoteCommand } = await import("./commands/remote.mjs");
   return runRemoteCommand({
     rest,
     VALUE_FLAGS,
@@ -1605,8 +1598,8 @@ switch (cmd) {
   case "login": await cmdLogin(); break;
   case "auth": await cmdAuth(); break;
   case "google": await cmdGoogle(); break;
-  case "profile": case "profiles": cmdProfile(); break;
-  case "import": cmdImport(); break;
+  case "profile": case "profiles": await cmdProfile(); break;
+  case "import": await cmdImport(); break;
   case "assistant": case "ai": await cmdAssistant(); break;
   case "mobile": case "webui": await cmdMobile(); break;
   case "remote": case "tailscale": await cmdRemote(); break;
