@@ -11,10 +11,10 @@
   if (window.__ELDO_VIDEO_SPEED_INSTALLED__) return;
   window.__ELDO_VIDEO_SPEED_INSTALLED__ = true;
 
-  const PRESETS = [0.5, 1.0, 1.25, 1.5, 2.0, 3.0];
-  const MIN_RATE = 0.05;
+  const PRESETS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+  const MIN_RATE = 0.5;
   const MAX_RATE = 4.0;
-  const STEP = 0.05;
+  const STEP = 0.5;
   const HOTZONE_WIDTH = 280;
   const HOTZONE_HEIGHT = 84;
 
@@ -24,7 +24,7 @@
   let rafId = null;
 
   function clampRate(val) {
-    const rounded = Math.round(Number(val) * 100) / 100;
+    const rounded = Math.round(Number(val) * 10) / 10;
     return Math.max(MIN_RATE, Math.min(MAX_RATE, Number.isFinite(rounded) ? rounded : 1.0));
   }
 
@@ -190,7 +190,7 @@
     decBtn.type = "button";
     decBtn.className = "step-btn";
     decBtn.textContent = "−";
-    decBtn.title = "0.05x 느리게";
+    decBtn.title = "0.5x 느리게";
 
     const badge = document.createElement("button");
     badge.type = "button";
@@ -201,7 +201,7 @@
     incBtn.type = "button";
     incBtn.className = "step-btn";
     incBtn.textContent = "+";
-    incBtn.title = "0.05x 빠르게";
+    incBtn.title = "0.5x 빠르게";
 
     const divider = document.createElement("span");
     divider.className = "divider";
