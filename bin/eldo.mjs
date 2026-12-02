@@ -23,18 +23,6 @@ import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { discoverEldo, probeEldo, resolveEldoHome } from "../sdk/eldo-client.mjs";
-import {
-  currentEngineTarget,
-  findInstalledEngine,
-  findCabRuntime,
-  installGoogleFixExtension,
-  patchConnectAiBrowser,
-  ensureBrowserEngine,
-  writeBrowserLauncher,
-  createDesktopShortcut,
-  startBrowser,
-  stopBrowser,
-} from "../sdk/eldo-browser.mjs";
 // Heavy SDK & subcommand modules (eldo-auth, eldo-assistant, eldo-mobile, eldo-benchmark, voice-calendar, remote)
 // are dynamically imported inside their command handlers to keep CLI startup fast.
 
@@ -681,6 +669,14 @@ async function cmdProbe() {
 }
 
 async function cmdDoctor() {
+  const {
+    currentEngineTarget,
+    findInstalledEngine,
+    findCabRuntime,
+    installGoogleFixExtension,
+    patchConnectAiBrowser,
+    writeBrowserLauncher,
+  } = await import("../sdk/eldo-browser.mjs");
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   const dirs = detectAgentDirs();
   const browser = await probeEldo({ timeout: Number(flagVal("--timeout")) || 2000 });
@@ -763,6 +759,15 @@ async function cmdSetup() {
     console.log(sectionHeader("ELDO ALL-IN-ONE CLEAN SETUP (PERSONAL DATA PRESERVED)", { accent: true }));
   }
 
+  const {
+    findCabRuntime,
+    installGoogleFixExtension,
+    patchConnectAiBrowser,
+    ensureBrowserEngine,
+    writeBrowserLauncher,
+    createDesktopShortcut,
+    startBrowser,
+  } = await import("../sdk/eldo-browser.mjs");
   const engine = await ensureBrowserEngine({
     force,
     cleanReinstall: !keepEngine,
@@ -863,6 +868,7 @@ async function cmdStart() {
   const mobile = hasFlag("--mobile");
   const positionalUrl = rest.find((a, i) => !a.startsWith("-") && !VALUE_FLAGS.has(rest[i - 1]));
   const url = flagVal("--url") || positionalUrl || null;
+  const { startBrowser } = await import("../sdk/eldo-browser.mjs");
   const res = await startBrowser({ mode, url, mobile, silent: json, autoInstall: true });
 
   if (json) {
@@ -885,6 +891,7 @@ async function cmdStart() {
 }
 
 async function cmdStop() {
+  const { stopBrowser } = await import("../sdk/eldo-browser.mjs");
   const res = await stopBrowser();
   if (hasFlag("--json")) {
     console.log(JSON.stringify(res, null, 2));
@@ -893,7 +900,8 @@ async function cmdStop() {
   console.log(res.wasRunning ? `${ok("✓")} ELDO Browser stopped.` : `${dim("·")} ELDO Browser is not running.`);
 }
 
-function cmdPatch() {
+async function cmdPatch() {
+  const { installGoogleFixExtension, patchConnectAiBrowser } = await import("../sdk/eldo-browser.mjs");
   const googleFix = installGoogleFixExtension();
   const res = patchConnectAiBrowser();
   if (hasFlag("--json")) {
@@ -1581,7 +1589,8 @@ function cmdHelp() {
 }
 
 switch (cmd) {
-  case "default":
+  case "default": {
+    const { findInstalledEngine, patchConnectAiBrowser, writeBrowserLauncher, findCabRuntime } = await import("../sdk/eldo-browser.mjs");
     if (isBareInvocation && !findInstalledEngine()) {
       await cmdSetup();
     } else {
@@ -1591,10 +1600,11 @@ switch (cmd) {
       cmdList();
     }
     break;
+  }
   case "setup": await cmdSetup(); break;
   case "start": case "launch": await cmdStart(); break;
   case "stop": await cmdStop(); break;
-  case "patch": cmdPatch(); break;
+  case "patch": await cmdPatch(); break;
   case "login": await cmdLogin(); break;
   case "auth": await cmdAuth(); break;
   case "google": await cmdGoogle(); break;

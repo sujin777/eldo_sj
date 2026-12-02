@@ -262,24 +262,49 @@ export function patchBridgePanelWithCommandButton({ home } = {}) {
   return { patched: htmlChanged || jsChanged, cmdExtId, cmdUrl, spaceUrl };
 }
 
+function dirNeedsSync(srcDir, destDir) {
+  if (!existsSync(destDir)) return true;
+  try {
+    const srcFiles = readdirSync(srcDir);
+    for (const name of srcFiles) {
+      const sPath = join(srcDir, name);
+      const dPath = join(destDir, name);
+      if (!existsSync(dPath)) return true;
+      const sStat = statSync(sPath);
+      const dStat = statSync(dPath);
+      if (sStat.isDirectory()) {
+        if (dirNeedsSync(sPath, dPath)) return true;
+      } else if (sStat.size !== dStat.size || sStat.mtimeMs > dStat.mtimeMs + 1) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function syncDirIfChanged(srcDir, destDir, force = false) {
+  if (!force && !dirNeedsSync(srcDir, destDir)) return false;
+  try {
+    rmSync(destDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
+  } catch {}
+  cpSync(srcDir, destDir, { recursive: true });
+  return true;
+}
+
 /** Install/refresh the ELDO · 작업지시, Open Space (2x2 Grid), and Google Services Fix MV3 extensions. */
-export function installGoogleFixExtension({ home } = {}) {
+export function installGoogleFixExtension({ home, force = false } = {}) {
   const dir = resolveEldoHome(home);
   const dest = join(dir, "google-fix-ext");
   if (!existsSync(GOOGLE_FIX_SRC)) return { installed: false, path: null };
   mkdirSync(dir, { recursive: true });
-  try {
-    rmSync(dest, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
-  } catch {}
-  cpSync(GOOGLE_FIX_SRC, dest, { recursive: true });
+  syncDirIfChanged(GOOGLE_FIX_SRC, dest, force);
 
   let openSpacePath = null;
   if (existsSync(OPEN_SPACE_SRC)) {
     openSpacePath = join(dir, "open-space-ext");
-    try {
-      rmSync(openSpacePath, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
-    } catch {}
-    cpSync(OPEN_SPACE_SRC, openSpacePath, { recursive: true });
+    syncDirIfChanged(OPEN_SPACE_SRC, openSpacePath, force);
   }
 
   const workspacePatch = patchBridgePanelWithCommandButton({ home: dir });
@@ -812,6 +837,28 @@ export async function startBrowser({
   autoInstall = true,
 } = {}) {
   const dir = resolveEldoHome(home);
+
+  // Fast warm-path: if ELDO is already running, skip redundant disk sync/patching
+  if (!mobile) {
+    const already = await probeEldo({ home: dir, timeout: 500 });
+    if (already.reachable) {
+      const runtime = findCabRuntime({ connectAiHome });
+      const launcherPath = join(dir, process.platform === "win32" ? "Launch-ELDO.cmd" : "launch-eldo.sh");
+      if (url && runtime) {
+        spawnSync(process.execPath, [runtime.cabBin, "open", url], { stdio: "ignore", timeout: 15000 });
+      }
+      return {
+        started: true,
+        alreadyRunning: true,
+        driver: runtime ? "cab" : "direct",
+        probe: already,
+        patch: { skippedWarmPath: true },
+        launcherPath: existsSync(launcherPath) ? launcherPath : null,
+        visibility: checkWindowsVisibility(already.chromePid),
+      };
+    }
+  }
+
   let enginePath = findInstalledEngine({ home: dir });
   if (!enginePath && autoInstall) {
     const res = await ensureBrowserEngine({ home: dir, connectAiHome, cleanReinstall: true, silent });
