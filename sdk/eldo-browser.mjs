@@ -141,20 +141,42 @@ export function findInstalledEngine({ home, platform = process.platform, arch = 
 }
 
 /** Locate the newest installed connect-ai-browser runtime (`bin/cab.mjs`). */
-export function findCabRuntime({ connectAiHome } = {}) {
+export function listCabRuntimes({ connectAiHome } = {}) {
+  const runtimes = [];
   const base = join(resolveConnectAiHome(connectAiHome), "connect-ai-browser");
-  if (!existsSync(base)) return null;
-  try {
-    const versions = readdirSync(base)
-      .filter((v) => existsSync(join(base, v, "bin", "cab.mjs")))
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-    if (!versions.length) return null;
-    const version = versions[0];
-    const dir = join(base, version);
-    return { version, dir, cabBin: join(dir, "bin", "cab.mjs"), daemonFile: join(dir, "lib", "daemon.mjs") };
-  } catch {
-    return null;
+  if (existsSync(base)) {
+    try {
+      for (const version of readdirSync(base)) {
+        const dir = join(base, version);
+        const cabBin = join(dir, "bin", "cab.mjs");
+        const daemonFile = join(dir, "lib", "daemon.mjs");
+        if (existsSync(cabBin) || existsSync(daemonFile)) {
+          runtimes.push({ version, dir, cabBin, daemonFile });
+        }
+      }
+    } catch {}
   }
+
+  // On Windows, Inno Setup installs self-updated ELDO releases into %LOCALAPPDATA%\ELDO\app
+  if (!connectAiHome && !process.env.CONNECT_AI_HOME && process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
+    const appDir = join(localAppData, "ELDO", "app");
+    const cabBin = join(appDir, "bin", "cab.mjs");
+    const daemonFile = join(appDir, "lib", "daemon.mjs");
+    if (existsSync(cabBin) || existsSync(daemonFile)) {
+      let version = "0.0.0";
+      try {
+        version = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8")).version || version;
+      } catch {}
+      runtimes.push({ version, dir: appDir, cabBin, daemonFile });
+    }
+  }
+
+  return runtimes.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }));
+}
+
+export function findCabRuntime({ connectAiHome } = {}) {
+  return listCabRuntimes({ connectAiHome }).find((r) => existsSync(r.cabBin)) || null;
 }
 
 const BUGGY_EXT_ID_RE =
@@ -271,20 +293,14 @@ export function installGoogleFixExtension({ home } = {}) {
  * - #5: Auto-load `google-fix-ext` so `9oo91e.qjz9zk` links redirect to `google.com` & Google email shows in toolbar
  */
 export function patchConnectAiBrowser({ connectAiHome } = {}) {
-  const base = join(resolveConnectAiHome(connectAiHome), "connect-ai-browser");
   const result = { runtimesFound: 0, patchedFiles: [], alreadyPatched: [], skipped: [] };
-  if (!existsSync(base)) return result;
+  const runtimes = listCabRuntimes({ connectAiHome }).filter((r) => existsSync(r.daemonFile));
+  if (!runtimes.length) return result;
+  result.runtimesFound = runtimes.length;
 
-  let versions = [];
-  try {
-    versions = readdirSync(base).filter((v) => existsSync(join(base, v, "lib", "daemon.mjs")));
-  } catch {
-    return result;
-  }
-  result.runtimesFound = versions.length;
-
-  for (const v of versions) {
-    const daemonFile = join(base, v, "lib", "daemon.mjs");
+  for (const rt of runtimes) {
+    const v = rt.version;
+    const daemonFile = rt.daemonFile;
     let src = readFileSync(daemonFile, "utf8");
     let changed = false;
     const fixes = [];
