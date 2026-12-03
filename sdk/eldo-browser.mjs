@@ -198,10 +198,10 @@ const FIXED_SPAWN_STR =
 
 const BUGGY_EXTS_LINE = '  if (mode === "ext") exts.push(extDir);';
 const FIXED_EXTS_LINE =
-  '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT';
+  '  if (mode === "ext") exts.push(extDir);\n  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT\n  if (existsSync(join(P.home, "bitwarden-ext"))) exts.push(join(P.home, "bitwarden-ext")); // ELDO-BITWARDEN-EXT';
 const PREV_GOOGLE_LINE = '  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX';
 const UPDATED_GOOGLE_LINE =
-  '  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT';
+  '  if (existsSync(join(P.home, "google-fix-ext"))) exts.push(join(P.home, "google-fix-ext")); // ELDO-GOOGLE-FIX\n  if (existsSync(join(P.home, "open-space-ext"))) exts.push(join(P.home, "open-space-ext")); // ELDO-OPEN-SPACE-EXT\n  if (existsSync(join(P.home, "bitwarden-ext"))) exts.push(join(P.home, "bitwarden-ext")); // ELDO-BITWARDEN-EXT';
 
 /** Patch ELDO Workspace (`bridge-ext/panel.html` & `panel.js`) to show a small golden `🎙️ 작업지시` button right next to `ELDO · 작업실`. */
 export function patchBridgePanelWithCommandButton({ home } = {}) {
