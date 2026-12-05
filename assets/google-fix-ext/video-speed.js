@@ -22,6 +22,69 @@
   const controllers = new Map();
   let lastPointer = { x: -9999, y: -9999 };
   let rafId = null;
+  let savedRate = 1.0;
+  let applyingRate = false;
+  const STORAGE_KEY = "eldoVideoSpeed";
+
+  function applyRateToElement(video, rate) {
+    if (!video || Math.abs((video.playbackRate || 1.0) - rate) <= 0.005) return;
+    applyingRate = true;
+    try {
+      video.playbackRate = rate;
+    } catch {}
+    setTimeout(() => {
+      applyingRate = false;
+    }, 50);
+  }
+
+  function applySavedRateAll() {
+    for (const [video, ctrl] of controllers.entries()) {
+      if (!video.isConnected) continue;
+      applyRateToElement(video, savedRate);
+      syncUi(video, ctrl);
+    }
+  }
+
+  function savePreferredRate(rate) {
+    savedRate = clampRate(rate);
+    try {
+      localStorage.setItem(STORAGE_KEY, String(savedRate));
+    } catch {}
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        chrome.storage.local.set({ [STORAGE_KEY]: savedRate });
+      }
+    } catch {}
+  }
+
+  function loadPreferredRate() {
+    try {
+      const local = Number(localStorage.getItem(STORAGE_KEY));
+      if (Number.isFinite(local) && local >= MIN_RATE && local <= MAX_RATE) {
+        savedRate = clampRate(local);
+      }
+    } catch {}
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        chrome.storage.local.get([STORAGE_KEY], (res) => {
+          const val = Number(res?.[STORAGE_KEY]);
+          if (Number.isFinite(val) && val >= MIN_RATE && val <= MAX_RATE) {
+            savedRate = clampRate(val);
+            applySavedRateAll();
+          }
+        });
+        chrome.storage.onChanged?.addListener((changes, area) => {
+          if (area === "local" && changes[STORAGE_KEY]) {
+            const val = Number(changes[STORAGE_KEY].newValue);
+            if (Number.isFinite(val) && val >= MIN_RATE && val <= MAX_RATE) {
+              savedRate = clampRate(val);
+              applySavedRateAll();
+            }
+          }
+        });
+      }
+    } catch {}
+  }
 
   function clampRate(val) {
     const rounded = Math.round(Number(val) * 10) / 10;
@@ -150,9 +213,8 @@
 
   function setVideoRate(video, ctrl, nextRate, flash = false) {
     const rate = clampRate(nextRate);
-    try {
-      video.playbackRate = rate;
-    } catch {}
+    savePreferredRate(rate);
+    applyRateToElement(video, rate);
     syncUi(video, ctrl);
     if (flash) {
       ctrl.panel.classList.add("visible");
@@ -256,13 +318,30 @@
       });
     }
 
-    video.addEventListener("ratechange", () => syncUi(video, ctrl));
-    video.addEventListener("play", () => scheduleUpdate());
-    video.addEventListener("loadedmetadata", () => {
+    let lastResetResistAt = 0;
+    video.addEventListener("ratechange", () => {
+      if (!applyingRate && Math.abs(savedRate - 1.0) > 0.005 && Math.abs((video.playbackRate || 1.0) - 1.0) < 0.005) {
+        const now = Date.now();
+        if (now - lastResetResistAt > 120) {
+          lastResetResistAt = now;
+          applyRateToElement(video, savedRate);
+        }
+      }
       syncUi(video, ctrl);
-      scheduleUpdate();
     });
+    for (const evName of ["play", "playing", "loadedmetadata", "loadstart"]) {
+      video.addEventListener(evName, () => {
+        if (Math.abs((video.playbackRate || 1.0) - savedRate) > 0.005) {
+          applyRateToElement(video, savedRate);
+        }
+        syncUi(video, ctrl);
+        if (evName !== "loadstart") scheduleUpdate();
+      });
+    }
 
+    if (Math.abs((video.playbackRate || 1.0) - savedRate) > 0.005) {
+      applyRateToElement(video, savedRate);
+    }
     syncUi(video, ctrl);
     const parent = getOverlayParent();
     if (parent) parent.appendChild(host);
@@ -416,5 +495,6 @@
   });
   observer.observe(document.documentElement || document, { childList: true, subtree: true });
 
+  loadPreferredRate();
   scanVideos();
 })();
