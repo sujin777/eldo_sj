@@ -1,0 +1,458 @@
+{
+  ".github/workflows/ci.yml": {
+    "mtime": 1796207763.9533474,
+    "seen": 1796732126.2898633,
+    "ast_hash": "b05451575534dc0cdb4c3f2f18507614",
+    "semantic_hash": "b05451575534dc0cdb4c3f2f18507614"
+  },
+  "assets/google-fix-ext/bg.js": {
+    "mtime": 1796207763.9686015,
+    "seen": 1796732126.2898633,
+    "ast_hash": "86e4526121ae3a1d1926a848cbda3481",
+    "semantic_hash": "86e4526121ae3a1d1926a848cbda3481"
+  },
+  "assets/google-fix-ext/command-panel.js": {
+    "mtime": 1796207763.9728649,
+    "seen": 1796732126.2898633,
+    "ast_hash": "92eaac22d6b787306fdbdd7dbab46e32",
+    "semantic_hash": "92eaac22d6b787306fdbdd7dbab46e32"
+  },
+  "assets/google-fix-ext/content.js": {
+    "mtime": 1796207763.976875,
+    "seen": 1796732126.2898633,
+    "ast_hash": "16afc0ab2923c8dc36ff6296fb1e4c63",
+    "semantic_hash": "16afc0ab2923c8dc36ff6296fb1e4c63"
+  },
+  "assets/google-fix-ext/manifest.json": {
+    "mtime": 1796207763.9871783,
+    "seen": 1796732126.2898633,
+    "ast_hash": "da8532a1f9074bae68829bf65b0cbe8a",
+    "semantic_hash": "da8532a1f9074bae68829bf65b0cbe8a"
+  },
+  "assets/google-fix-ext/open-space-app.js": {
+    "mtime": 1796207763.9894955,
+    "seen": 1796732126.2898633,
+    "ast_hash": "6852e950cf1e91a743aff687a08b82be",
+    "semantic_hash": "6852e950cf1e91a743aff687a08b82be"
+  },
+  "assets/google-fix-ext/popup.js": {
+    "mtime": 1796207763.9955163,
+    "seen": 1796732126.2898633,
+    "ast_hash": "7a885d6caf009fa04f383ca146110471",
+    "semantic_hash": "7a885d6caf009fa04f383ca146110471"
+  },
+  "assets/google-fix-ext/rules.json": {
+    "mtime": 1796207763.9955163,
+    "seen": 1796732126.2898633,
+    "ast_hash": "8d6cedccc51d0fb83c687fd7bb98bd2b",
+    "semantic_hash": "8d6cedccc51d0fb83c687fd7bb98bd2b"
+  },
+  "assets/google-fix-ext/video-speed.js": {
+    "mtime": 1796454925.9081607,
+    "seen": 1796732126.2898633,
+    "ast_hash": "8a7ce1d9297b7a6a4ec9ff380417b1e7",
+    "semantic_hash": "8a7ce1d9297b7a6a4ec9ff380417b1e7"
+  },
+  "assets/mobile-ui/app.js": {
+    "mtime": 1796207764.003144,
+    "seen": 1796732126.2898633,
+    "ast_hash": "beaae1ec5bcef485c5caf15ae458b103",
+    "semantic_hash": "beaae1ec5bcef485c5caf15ae458b103"
+  },
+  "assets/mobile-ui/pcm-worklet.js": {
+    "mtime": 1796207764.0063274,
+    "seen": 1796732126.2898633,
+    "ast_hash": "09bdc30847af05386166e9f52de22a3b",
+    "semantic_hash": "09bdc30847af05386166e9f52de22a3b"
+  },
+  "assets/mobile-ui/styles.css": {
+    "mtime": 1796207764.010333,
+    "seen": 1796732126.2898633,
+    "ast_hash": "c114ec9628932f18ffa847ab17265a43",
+    "semantic_hash": "c114ec9628932f18ffa847ab17265a43"
+  },
+  "assets/open-space-ext/bg.js": {
+    "mtime": 1796207764.0128527,
+    "seen": 1796732126.2898633,
+    "ast_hash": "d4ddf3a4fcda03fc4ccf3c5142d9b07e",
+    "semantic_hash": "d4ddf3a4fcda03fc4ccf3c5142d9b07e"
+  },
+  "assets/open-space-ext/manifest.json": {
+    "mtime": 1796207764.0218306,
+    "seen": 1796732126.2898633,
+    "ast_hash": "f5cc1adb36a0f230e3c06c40f59060bb",
+    "semantic_hash": "f5cc1adb36a0f230e3c06c40f59060bb"
+  },
+  "assets/open-space-ext/popup.js": {
+    "mtime": 1796207764.0271957,
+    "seen": 1796732126.2898633,
+    "ast_hash": "47244af07c803fac155adbadd98cf210",
+    "semantic_hash": "47244af07c803fac155adbadd98cf210"
+  },
+  "assets/open-space-ext/space-home.js": {
+    "mtime": 1796207764.0317414,
+    "seen": 1796732126.2898633,
+    "ast_hash": "45df8dc7e8276b65a8f3e519555215e9",
+    "semantic_hash": "45df8dc7e8276b65a8f3e519555215e9"
+  },
+  "assets/open-space-ext/spaces-grid.js": {
+    "mtime": 1796207764.0371847,
+    "seen": 1796732126.2898633,
+    "ast_hash": "f7faac169f95f183331270cf93c935c0",
+    "semantic_hash": "f7faac169f95f183331270cf93c935c0"
+  },
+  "bin/commands/remote.mjs": {
+    "mtime": 1796207764.040299,
+    "seen": 1796732126.2898633,
+    "ast_hash": "ebfe6b0bc5e3f37964f9549c53251813",
+    "semantic_hash": "ebfe6b0bc5e3f37964f9549c53251813"
+  },
+  "bin/commands/voice-calendar.mjs": {
+    "mtime": 1796207764.0443826,
+    "seen": 1796732126.2898633,
+    "ast_hash": "76ea5089745928984f0c60381f98746b",
+    "semantic_hash": "76ea5089745928984f0c60381f98746b"
+  },
+  "bin/eldo.mjs": {
+    "mtime": 1796217165.7043793,
+    "seen": 1796732126.2898633,
+    "ast_hash": "b989f4e1137f12618de373b27a625de6",
+    "semantic_hash": "b989f4e1137f12618de373b27a625de6"
+  },
+  "eldo/.github/workflows/ci.yml": {
+    "mtime": 1796204975.902209,
+    "seen": 1796732126.2898633,
+    "ast_hash": "a9abbb0992cf587de344f68f2afc816a",
+    "semantic_hash": "a9abbb0992cf587de344f68f2afc816a"
+  },
+  "eldo/bin/eldo.mjs": {
+    "mtime": 1796204975.9108224,
+    "seen": 1796732126.2898633,
+    "ast_hash": "60fb43024f59e86d30d2026c262cf43f",
+    "semantic_hash": "60fb43024f59e86d30d2026c262cf43f"
+  },
+  "eldo/package.json": {
+    "mtime": 1796204975.927313,
+    "seen": 1796732126.2898633,
+    "ast_hash": "c25e625b4c4e0eadae40ce680bf2a0eb",
+    "semantic_hash": "c25e625b4c4e0eadae40ce680bf2a0eb"
+  },
+  "eldo/registry/employees.json": {
+    "mtime": 1796204975.9293554,
+    "seen": 1796732126.2898633,
+    "ast_hash": "e7d2099727bd9f26e107b1b1a0c6e3ef",
+    "semantic_hash": "e7d2099727bd9f26e107b1b1a0c6e3ef"
+  },
+  "eldo/sdk/eldo-client.mjs": {
+    "mtime": 1796204975.9303555,
+    "seen": 1796732126.2898633,
+    "ast_hash": "074c4205474e6491d7fa02402892c103",
+    "semantic_hash": "074c4205474e6491d7fa02402892c103"
+  },
+  "eldo/tests/eldo.test.mjs": {
+    "mtime": 1796204975.9356425,
+    "seen": 1796732126.2898633,
+    "ast_hash": "663ca6be7586986da11db4650db89c5a",
+    "semantic_hash": "663ca6be7586986da11db4650db89c5a"
+  },
+  "package.json": {
+    "mtime": 1796207764.0694773,
+    "seen": 1796732126.2898633,
+    "ast_hash": "c09c1f963e50a613eaf8f1e5f1d602f8",
+    "semantic_hash": "c09c1f963e50a613eaf8f1e5f1d602f8"
+  },
+  "registry/benchmarks.json": {
+    "mtime": 1796207764.0715091,
+    "seen": 1796732126.2898633,
+    "ast_hash": "7597173501a3010b6469d725ee690b9f",
+    "semantic_hash": "7597173501a3010b6469d725ee690b9f"
+  },
+  "registry/employees.json": {
+    "mtime": 1796207764.0749295,
+    "seen": 1796732126.2898633,
+    "ast_hash": "e7d2099727bd9f26e107b1b1a0c6e3ef",
+    "semantic_hash": "e7d2099727bd9f26e107b1b1a0c6e3ef"
+  },
+  "registry/services.json": {
+    "mtime": 1796207764.076951,
+    "seen": 1796732126.2898633,
+    "ast_hash": "745476e88db146ab746159d888534b98",
+    "semantic_hash": "745476e88db146ab746159d888534b98"
+  },
+  "sdk/eldo-assistant.d.ts": {
+    "mtime": 1796207764.0793064,
+    "seen": 1796732126.2898633,
+    "ast_hash": "b02124c1f9bf1d6068001b0fe916452d",
+    "semantic_hash": "b02124c1f9bf1d6068001b0fe916452d"
+  },
+  "sdk/eldo-assistant.mjs": {
+    "mtime": 1796207764.08236,
+    "seen": 1796732126.2898633,
+    "ast_hash": "8231034c5fb363def58a92b78b7abbc3",
+    "semantic_hash": "8231034c5fb363def58a92b78b7abbc3"
+  },
+  "sdk/eldo-auth.d.ts": {
+    "mtime": 1796207764.0857072,
+    "seen": 1796732126.2898633,
+    "ast_hash": "6bd3dd22bcd834df6adb5b9f6f8e7c06",
+    "semantic_hash": "6bd3dd22bcd834df6adb5b9f6f8e7c06"
+  },
+  "sdk/eldo-auth.mjs": {
+    "mtime": 1796207764.086714,
+    "seen": 1796732126.2898633,
+    "ast_hash": "630dc0cb29016a512dd09c78ee2af6bb",
+    "semantic_hash": "630dc0cb29016a512dd09c78ee2af6bb"
+  },
+  "sdk/eldo-benchmark.d.ts": {
+    "mtime": 1796207764.0888362,
+    "seen": 1796732126.2898633,
+    "ast_hash": "1aa7ff1bf5b0f85a24a299b04dbbb25e",
+    "semantic_hash": "1aa7ff1bf5b0f85a24a299b04dbbb25e"
+  },
+  "sdk/eldo-benchmark.mjs": {
+    "mtime": 1796207764.0933125,
+    "seen": 1796732126.2898633,
+    "ast_hash": "adba679343fc6f76526abe942778cee0",
+    "semantic_hash": "adba679343fc6f76526abe942778cee0"
+  },
+  "sdk/eldo-browser.d.ts": {
+    "mtime": 1796207764.095312,
+    "seen": 1796732126.2898633,
+    "ast_hash": "1b05eabe3d6d24450d88b8607cc57bc5",
+    "semantic_hash": "1b05eabe3d6d24450d88b8607cc57bc5"
+  },
+  "sdk/eldo-browser.mjs": {
+    "mtime": 1796294481.421883,
+    "seen": 1796732126.2898633,
+    "ast_hash": "3037cbb7d72858e421b2009f49b4f6bf",
+    "semantic_hash": "3037cbb7d72858e421b2009f49b4f6bf"
+  },
+  "sdk/eldo-client.d.ts": {
+    "mtime": 1796207764.100318,
+    "seen": 1796732126.2898633,
+    "ast_hash": "2833fd961ac01b8687f52773c4d29946",
+    "semantic_hash": "2833fd961ac01b8687f52773c4d29946"
+  },
+  "sdk/eldo-client.mjs": {
+    "mtime": 1796207764.1023161,
+    "seen": 1796732126.2898633,
+    "ast_hash": "e8371b730d8a72134642784ffe0b04b9",
+    "semantic_hash": "e8371b730d8a72134642784ffe0b04b9"
+  },
+  "sdk/eldo-gcal.d.ts": {
+    "mtime": 1796207764.1043189,
+    "seen": 1796732126.2898633,
+    "ast_hash": "5b84bdd634f201ebf353cae92c375927",
+    "semantic_hash": "5b84bdd634f201ebf353cae92c375927"
+  },
+  "sdk/eldo-gcal.mjs": {
+    "mtime": 1796207764.105322,
+    "seen": 1796732126.2898633,
+    "ast_hash": "dece27205ab180a3907ad7931ea1b80b",
+    "semantic_hash": "dece27205ab180a3907ad7931ea1b80b"
+  },
+  "sdk/eldo-mobile.d.ts": {
+    "mtime": 1796207764.1079094,
+    "seen": 1796732126.2898633,
+    "ast_hash": "e3e7b7de6f86180e956b400767892d9c",
+    "semantic_hash": "e3e7b7de6f86180e956b400767892d9c"
+  },
+  "sdk/eldo-mobile.mjs": {
+    "mtime": 1796207764.110469,
+    "seen": 1796732126.2898633,
+    "ast_hash": "cf07fe579596d70b85d7e11b50f39988",
+    "semantic_hash": "cf07fe579596d70b85d7e11b50f39988"
+  },
+  "sdk/eldo-tls.d.ts": {
+    "mtime": 1796207764.1115096,
+    "seen": 1796732126.2898633,
+    "ast_hash": "6fd379c6215af5b8659ffc4a324be070",
+    "semantic_hash": "6fd379c6215af5b8659ffc4a324be070"
+  },
+  "sdk/eldo-tls.mjs": {
+    "mtime": 1796207764.1125135,
+    "seen": 1796732126.2898633,
+    "ast_hash": "dcc84bf1165244c1c7ff21f8717c685c",
+    "semantic_hash": "dcc84bf1165244c1c7ff21f8717c685c"
+  },
+  "sdk/eldo-tunnel.d.ts": {
+    "mtime": 1796207764.114946,
+    "seen": 1796732126.2898633,
+    "ast_hash": "61c41332d4d3423def60a83353a91886",
+    "semantic_hash": "61c41332d4d3423def60a83353a91886"
+  },
+  "sdk/eldo-tunnel.mjs": {
+    "mtime": 1796207764.1160147,
+    "seen": 1796732126.2898633,
+    "ast_hash": "098275eed22ca3ed189685bc65965a84",
+    "semantic_hash": "098275eed22ca3ed189685bc65965a84"
+  },
+  "sdk/eldo-voice.d.ts": {
+    "mtime": 1796207764.1195555,
+    "seen": 1796732126.2898633,
+    "ast_hash": "9e9f56fa28112d06dfc0b723767d6e0a",
+    "semantic_hash": "9e9f56fa28112d06dfc0b723767d6e0a"
+  },
+  "sdk/eldo-voice.mjs": {
+    "mtime": 1796207764.1217122,
+    "seen": 1796732126.2898633,
+    "ast_hash": "9efec0a2f7c4763dcc033ce2beea271e",
+    "semantic_hash": "9efec0a2f7c4763dcc033ce2beea271e"
+  },
+  "tests/eldo.test.mjs": {
+    "mtime": 1796207764.1279168,
+    "seen": 1796732126.2898633,
+    "ast_hash": "71edd27635792e2f0a49c09294d93bf0",
+    "semantic_hash": "71edd27635792e2f0a49c09294d93bf0"
+  },
+  "voice/speaker_guard.py": {
+    "mtime": 1796207764.1332111,
+    "seen": 1796732126.2898633,
+    "ast_hash": "0de2c58223a571d32c89481b1378f38b",
+    "semantic_hash": "0de2c58223a571d32c89481b1378f38b"
+  },
+  "CONTRIBUTING.md": {
+    "mtime": 1796207763.9565575,
+    "seen": 1796732126.2898633,
+    "ast_hash": "179e7de0534e60fdb378a8ff94d5ac14",
+    "semantic_hash": "179e7de0534e60fdb378a8ff94d5ac14"
+  },
+  "README.ko.md": {
+    "mtime": 1796207763.960176,
+    "seen": 1796732126.2898633,
+    "ast_hash": "6db911d94907d59f356db6640d57456b",
+    "semantic_hash": "6db911d94907d59f356db6640d57456b"
+  },
+  "README.md": {
+    "mtime": 1796207763.9627297,
+    "seen": 1796732126.2898633,
+    "ast_hash": "efba38edfa439677cd9adc2699e8e0fd",
+    "semantic_hash": "efba38edfa439677cd9adc2699e8e0fd"
+  },
+  "ai-employees-guide.html": {
+    "mtime": 1796536468.431918,
+    "seen": 1796732126.2898633,
+    "ast_hash": "caf89714d569f556445866a97b2738d3",
+    "semantic_hash": "caf89714d569f556445866a97b2738d3"
+  },
+  "assets/google-fix-ext/command-panel.html": {
+    "mtime": 1796207763.9708538,
+    "seen": 1796732126.2898633,
+    "ast_hash": "d9dfb9eb7885a7af8d3869bda2330d8f",
+    "semantic_hash": "d9dfb9eb7885a7af8d3869bda2330d8f"
+  },
+  "assets/google-fix-ext/open-space.html": {
+    "mtime": 1796207763.9915178,
+    "seen": 1796732126.2898633,
+    "ast_hash": "9655fa33380201c9aff9b4b36a39c23d",
+    "semantic_hash": "9655fa33380201c9aff9b4b36a39c23d"
+  },
+  "assets/google-fix-ext/popup.html": {
+    "mtime": 1796207763.9945135,
+    "seen": 1796732126.2898633,
+    "ast_hash": "f51bfd68db238f2739583d6cb779970a",
+    "semantic_hash": "f51bfd68db238f2739583d6cb779970a"
+  },
+  "assets/mobile-ui/index.html": {
+    "mtime": 1796207764.0053024,
+    "seen": 1796732126.2898633,
+    "ast_hash": "bd13be7684f2a988cf9d24e72132db20",
+    "semantic_hash": "bd13be7684f2a988cf9d24e72132db20"
+  },
+  "assets/open-space-ext/popup.html": {
+    "mtime": 1796207764.0249577,
+    "seen": 1796732126.2898633,
+    "ast_hash": "9b2f0ef14c8ec40d16a39e867d077740",
+    "semantic_hash": "9b2f0ef14c8ec40d16a39e867d077740"
+  },
+  "assets/open-space-ext/space-home.html": {
+    "mtime": 1796207764.029665,
+    "seen": 1796732126.2898633,
+    "ast_hash": "2505819391389598a6d1fdf9bef58b94",
+    "semantic_hash": "2505819391389598a6d1fdf9bef58b94"
+  },
+  "assets/open-space-ext/spaces-grid.html": {
+    "mtime": 1796207764.0348167,
+    "seen": 1796732126.2898633,
+    "ast_hash": "b916157d8c843961ac544c9fb1cbf4bb",
+    "semantic_hash": "b916157d8c843961ac544c9fb1cbf4bb"
+  },
+  "eldo-5-items-blueprint.html": {
+    "mtime": 1796539576.4727368,
+    "seen": 1796732126.2898633,
+    "ast_hash": "bb474019aaf98cfe41dcbc403a4fc94d",
+    "semantic_hash": "bb474019aaf98cfe41dcbc403a4fc94d"
+  },
+  "eldo-hub.html": {
+    "mtime": 1796540282.457926,
+    "seen": 1796732126.2898633,
+    "ast_hash": "21dea8846bb9363492956545ee9ff981",
+    "semantic_hash": "21dea8846bb9363492956545ee9ff981"
+  },
+  "eldo/CONTRIBUTING.md": {
+    "mtime": 1796204975.9042108,
+    "seen": 1796732126.2898633,
+    "ast_hash": "916a2e033a33194f10c9a020c56de07c",
+    "semantic_hash": "916a2e033a33194f10c9a020c56de07c"
+  },
+  "eldo/README.ko.md": {
+    "mtime": 1796204975.9075224,
+    "seen": 1796732126.2898633,
+    "ast_hash": "7f9e35569c10c6bafad13f88db787e84",
+    "semantic_hash": "7f9e35569c10c6bafad13f88db787e84"
+  },
+  "eldo/README.md": {
+    "mtime": 1796204975.9088101,
+    "seen": 1796732126.2898633,
+    "ast_hash": "f35f3bd3ea5f435f35344eab0f7fcb9f",
+    "semantic_hash": "f35f3bd3ea5f435f35344eab0f7fcb9f"
+  },
+  "eldo/skills/eldo-browser/SKILL.md": {
+    "mtime": 1796204975.933625,
+    "seen": 1796732126.2898633,
+    "ast_hash": "ec6633e770c5c659783d871200141436",
+    "semantic_hash": "ec6633e770c5c659783d871200141436"
+  },
+  "opct-os-guide.html": {
+    "mtime": 1796538988.693821,
+    "seen": 1796732126.2898633,
+    "ast_hash": "281aaff12c5d5eb0ccc385f96f198d23",
+    "semantic_hash": "281aaff12c5d5eb0ccc385f96f198d23"
+  },
+  "skills/eldo-browser/SKILL.md": {
+    "mtime": 1796207764.1247988,
+    "seen": 1796732126.2898633,
+    "ast_hash": "8851da58158bb461e6a4680ae1067689",
+    "semantic_hash": "8851da58158bb461e6a4680ae1067689"
+  },
+  "voice/requirements.txt": {
+    "mtime": 1796207764.129949,
+    "seen": 1796732126.2898633,
+    "ast_hash": "a36021378d863bf1568456f278cd6490",
+    "semantic_hash": "a36021378d863bf1568456f278cd6490"
+  },
+  "docs/cli-preview.png": {
+    "mtime": 1796207764.0529752,
+    "seen": 1796732126.2898633,
+    "ast_hash": "dce2d443d52221542bab2fbe95fb7782",
+    "semantic_hash": "dce2d443d52221542bab2fbe95fb7782"
+  },
+  "docs/ecosystem-diagram.svg": {
+    "mtime": 1796207764.054999,
+    "seen": 1796732126.2898633,
+    "ast_hash": "9a6574fffa2433470ed1c243fdfbe49a",
+    "semantic_hash": "9a6574fffa2433470ed1c243fdfbe49a"
+  },
+  "docs/eldo-logo.png": {
+    "mtime": 1796207764.0570319,
+    "seen": 1796732126.2898633,
+    "ast_hash": "576dcf355da2a4b95eb23d9b0dfc040e",
+    "semantic_hash": "576dcf355da2a4b95eb23d9b0dfc040e"
+  },
+  "docs/hero-banner.png": {
+    "mtime": 1796207764.0663602,
+    "seen": 1796732126.2898633,
+    "ast_hash": "21ff0bfb798bbcf6ca9ea6b22e2479bb",
+    "semantic_hash": "21ff0bfb798bbcf6ca9ea6b22e2479bb"
+  }
+}

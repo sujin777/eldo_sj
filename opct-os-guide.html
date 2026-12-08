@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OPCT OS (opctai) 상세 사용법 매뉴얼</title>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --card: #151821;
+      --card2: #1c202c;
+      --border: #2a3040;
+      --gold: #e0b458;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --purple: #c084fc;
+      --text: #f3efe6;
+      --muted: #9ea4b3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 70px; }
+    .hero {
+      background: linear-gradient(135deg, #171b26 0%, #231e15 100%);
+      border: 1.5px solid #493b22;
+      border-radius: 22px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 26px; color: var(--gold); }
+    .hero p { margin: 0 0 12px; color: #dcd6c8; font-size: 15px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e6e2d8;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 10px 16px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #3a4a66; border-color: var(--gold); color: #fff; }
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    h2 { margin: 0 0 8px; font-size: 21px; color: #fff; }
+    .sub { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .box h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--gold); }
+    .box ul, .box ol { margin: 0; padding-left: 18px; font-size: 14px; color: #ddd7cb; }
+    .box li { margin-bottom: 6px; }
+    pre {
+      margin: 10px 0 0;
+      background: #0d0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #f4ce86;
+      position: relative;
+    }
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #272d3d;
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--gold); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+    th { color: var(--gold); }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: #1f2430; color: var(--gold); border: 1px solid var(--gold);
+      padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13.5px;
+      display: none; z-index: 999;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>⚡ OPCT OS (`opctai`) 상세 사용법 매뉴얼</h1>
+      <p>로컬 워크스페이스(<code>C:\DEV\11 month\1130_opctai</code>) 기준 · Google Gemini API(<code>@google/genai</code>) + SSE 스트리밍 + Producer→Reviewer 적대적 검증 + Harness Evolve 진화 규칙 + ELDO 연동 가이드</p>
+      <div class="meta">
+        <span class="pill">백엔드: http://localhost:5000</span>
+        <span class="pill">프론트엔드: http://localhost:5173</span>
+        <span class="pill">브라우저: ELDO (cab open)</span>
+        <span class="pill">로그: server/logs/calls.jsonl</span>
+      </div>
+    </section>
+
+    <nav id="tabs" class="tabs"></nav>
+    <main id="panel" class="panel"></main>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SECTIONS = [
+      {
+        tab: "1. 설치 및 실행",
+        title: "1단계. 설치 · 환경 변수(.env) · 원클릭 실행",
+        sub: "최초 1회 의존성 설치 및 GEMINI_API_KEY 설정 후 Run.bat으로 바로 실행합니다.",
+        html: `
+          <div class="grid">
+            <div class="box">
+              <h3>📦 1) 의존성 설치 (최초 1회)</h3>
+              <pre id="c1">cd "C:\\DEV\\11 month\\1130_opctai\\server"\nnpm install\ncd ..\\client\nnpm install</pre>
+              <div class="copy-row"><button class="btn" onclick="copyId('c1')">명령어 복사</button></div>
+            </div>
+            <div class="box">
+              <h3>🔑 2) 환경 변수 설정 (server/.env)</h3>
+              <pre id="c2">GEMINI_API_KEY=여기에_본인의_GEMINI_API_KEY_입력\nGEMINI_MODEL=gemini-4-hydrogen\n# GEMINI_REVIEWER_MODEL=gemini-4-neon\nPORT=5000</pre>
+              <div class="copy-row"><button class="btn" onclick="copyId('c2')">.env 예시 복사</button></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="box">
+              <h3>🚀 방법 A: Run.bat 원클릭 실행 (권장)</h3>
+              <ul>
+                <li>루트의 <code>Run.bat</code> 실행 시 아래 3단계가 자동 수행됩니다:</li>
+                <li>1. Gemini 서버(<code>http://localhost:5000</code>) 시작</li>
+                <li>2. Gemini 클라이언트(<code>http://localhost:5173</code>) 시작</li>
+                <li>3. <b>ELDO 브라우저</b>(<code>cab open</code> / <code>eldo start</code>)로 <code>http://localhost:5173</code> 자동 오픈</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>💻 방법 B: 터미널 수동 실행</h3>
+              <pre id="c3"># 터미널 1 (백엔드)\ncd "C:\\DEV\\11 month\\1130_opctai\\server" && npm run server\n\n# 터미널 2 (프론트엔드)\ncd "C:\\DEV\\11 month\\1130_opctai\\client" && npm run dev</pre>
+              <div class="copy-row"><button class="btn" onclick="copyId('c3')">수동 실행 복사</button></div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tab: "2. 핵심 실행 모드",
+        title: "2단계. 표준 스트리밍 vs 검증 모드 (Producer → Reviewer)",
+        sub: "작업 난이도에 따라 빠른 응답 또는 2단계 적대적 검증 모드를 선택할 수 있습니다.",
+        html: `
+          <div class="grid">
+            <div class="box">
+              <h3>⚡ 표준 스트리밍 (Standard)</h3>
+              <ul>
+                <li>상단에서 <code>표준 스트리밍</code>을 선택하면 즉시 SSE 실시간 응답을 받습니다.</li>
+                <li>생성 도중 언제든 <b>중지</b> 버튼으로 중단 가능합니다.</li>
+                <li>응답 완료 후 하단에 소요 시간(<code>latencyMs</code>)과 토큰 사용량(<code>usageMetadata</code>)이 표시됩니다.</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>🛡️ 검증 모드 (Producer → Reviewer, mode: 'verified')</h3>
+              <ul>
+                <li><b>1단계 (Producer)</b>: 기본 모델이 먼저 초안을 생성합니다.</li>
+                <li><b>2단계 (Reviewer)</b>: 리뷰어 모델(<code>GEMINI_REVIEWER_MODEL</code>)이 결함·엣지케이스를 점검해 개선된 최종 답안을 스트리밍합니다.</li>
+                <li>중요한 코드 설계나 사실 확인이 필요한 작업에 적합합니다.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="box">
+            <h3>🤖 지원 모델 티어 (GET /api/models 실시간 조회)</h3>
+            <table>
+              <thead><tr><th>모델 ID</th><th>추천 용도</th><th>특징</th></tr></thead>
+              <tbody>
+                <tr><td><code>gemini-4-hydrogen</code></td><td>빠른 코딩 · 일상 대화 (기본값)</td><td>저지연, 빠른 응답</td></tr>
+                <tr><td><code>gemini-4-neon</code></td><td>균형 · 고성능 · 리뷰어 모델</td><td>Producer/Reviewer 겸용</td></tr>
+                <tr><td><code>gemini-4-argon</code> / <code>gemini-4-carbon</code></td><td>프론티어 추론 · 복잡한 설계</td><td>최고 수준 추론 품질</td></tr>
+                <tr><td><code>gemini-3.8-flash</code> / <code>gemini-3.5-flash-lite</code></td><td>초고속 · 저지연 대량 처리</td><td>빠른 테스트 및 429 대안</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `
+      },
+      {
+        tab: "3. 진화 규칙 & UI 기능",
+        title: "3단계. 피드백 진화 규칙(Evolve) · 역할 프리셋 · 편의 기능",
+        sub: "매번 같은 지시를 반복하지 않도록 나만의 규칙을 시스템 프롬프트에 누적 반영합니다.",
+        html: `
+          <div class="grid">
+            <div class="box">
+              <h3>🧬 피드백 진화 규칙 (Harness Evolve)</h3>
+              <ul>
+                <li>상단 <b>「진화 규칙」</b> 버튼을 눌러 나만의 규칙을 추가합니다.</li>
+                <li>예: <i>"코드는 TypeScript로 작성"</i>, <i>"핵심 주석 포함"</i>, <i>"답변은 3줄 요약 먼저"</i></li>
+                <li>등록된 규칙은 이후 모든 대화의 시스템 프롬프트에 자동 누적 반영됩니다.</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>🎭 역할 프리셋 & 입력 편의 기능</h3>
+              <ul>
+                <li><b>역할 프리셋</b>: <code>일반 어시스턴트</code> · <code>코딩 전문가</code> · <code>핵심 요약</code> 선택</li>
+                <li><b>한글 IME 안전 입력</b>: 한글 조합 중 <code>Enter</code> 중복 전송 방지, <code>Shift+Enter</code> 줄바꿈</li>
+                <li><b>코드 블록 복사</b>: 생성된 코드 우측 상단 <b>복사</b> 버튼 원클릭 지원</li>
+                <li><b>복원 & 내보내기</b>: <code>localStorage</code> 자동 복원 + <b>내보내기</b>로 <code>.md</code> 다운로드</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        tab: "4. API · 장애 복구",
+        title: "4단계. 백엔드 API 엔드포인트 · 자동 재시도 · 문제 해결",
+        sub: "server/server.js가 제공하는 API 구조와 오류 발생 시 점검 방법입니다.",
+        html: `
+          <div class="box" style="margin-bottom:14px">
+            <h3>🔌 API 엔드포인트 (server/server.js)</h3>
+            <table>
+              <thead><tr><th>메서드 / 경로</th><th>역할</th><th>비고</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET /</code></td><td>서버 상태, 기본 모델, API 키 설정 여부 확인</td><td>헬스체크</td></tr>
+                <tr><td><code>GET /api/models</code></td><td>사용 가능한 Gemini 모델 실시간 조회</td><td>오프라인 시 기본 목록 폴백</td></tr>
+                <tr><td><code>POST /api/chat/stream</code></td><td>SSE 실시간 스트리밍</td><td><code>standard</code> / <code>verified</code> 지원</td></tr>
+                <tr><td><code>POST /</code></td><td>단일 JSON 응답</td><td>기존 클라이언트 호환용</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid">
+            <div class="box">
+              <h3>🔄 자동 재시도 & 메트릭</h3>
+              <ul>
+                <li><code>429</code>(Rate Limit), <code>500/502/503/504</code>, 타임아웃 시 <code>withRetry</code>가 최대 3회(1.5s → 3s) 지수 백오프 재시도</li>
+                <li>모든 호출 기록은 <code>server/logs/calls.jsonl</code>에 자동 저장</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>🩺 자주 묻는 문제 해결</h3>
+              <ul>
+                <li><b>API 키 오류</b>: <code>server/.env</code>에 <code>GEMINI_API_KEY</code> 확인 후 서버 재시작</li>
+                <li><b>「오프라인 목록」 표시</b>: 백엔드(<code>http://localhost:5000</code>) 실행 여부 확인</li>
+                <li><b>429 한도 초과 지속</b>: <code>gemini-4-hydrogen</code> 또는 <code>gemini-3.8-flash</code>로 모델 변경</li>
+              </ul>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let active = 0;
+    const tabsEl = document.getElementById("tabs");
+    const panelEl = document.getElementById("panel");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast.t);
+      showToast.t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    window.copyId = async (id) => {
+      const text = document.getElementById(id).textContent;
+      await navigator.clipboard.writeText(text);
+      showToast("복사했습니다!");
+    };
+
+    function render() {
+      tabsEl.innerHTML = "";
+      SECTIONS.forEach((s, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `tab-btn ${i === active ? "active" : ""}`;
+        b.textContent = s.tab;
+        b.onclick = () => { active = i; render(); };
+        tabsEl.append(b);
+      });
+      const cur = SECTIONS[active];
+      panelEl.innerHTML = `<h2>${cur.title}</h2><p class="sub">${cur.sub}</p>${cur.html}`;
+    }
+    render();
+  </script>
+</body>
+</html>

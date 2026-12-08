@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OPCT · ELDO · 13 AI 직원 3개월 수익화 통합 실행 설계서</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --card: #161922;
+      --card2: #1d212d;
+      --border: #2c3140;
+      --gold: #e0b458;
+      --gold-soft: rgba(224, 180, 88, 0.14);
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --pink: #f472b6;
+      --purple: #c084fc;
+      --text: #f3efe6;
+      --muted: #a39e93;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 26px 20px 72px; }
+    .hero {
+      background: linear-gradient(135deg, #171b26 0%, #241f16 100%);
+      border: 1.5px solid #4d3e23;
+      border-radius: 22px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 25px; color: var(--gold); }
+    .hero p { margin: 0 0 14px; color: #dcd6c8; font-size: 14.8px; }
+    .stack-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .stack-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.2px;
+    }
+    .stack-card b { color: var(--gold); display: block; margin-bottom: 3px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 10px 15px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13.8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #3a4a66; border-color: var(--gold); color: #fff; }
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .item-head h2 { margin: 0 0 6px; font-size: 22px; color: #fff; }
+    .item-head p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .rev-badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .crew-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    .crew-label { font-size: 13px; font-weight: 800; color: var(--gold); margin-right: 4px; }
+    .crew-tag {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid #3c4254;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e6ecf8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .box h3 { margin: 0 0 10px; font-size: 15.5px; display: flex; align-items: center; gap: 6px; }
+    .c-plan { color: var(--gold); }
+    .c-proc { color: var(--purple); }
+    .c-dev { color: var(--blue); }
+    .c-mkt { color: var(--orange); }
+    .c-pay { color: var(--pink); }
+    .c-ops { color: var(--green); }
+    .box ul, .box ol { margin: 0; padding-left: 18px; font-size: 13.7px; color: #ddd6c8; }
+    .box li { margin-bottom: 6px; }
+    .schedule {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .schedule h3 { margin: 0 0 12px; font-size: 16px; color: var(--gold); }
+    .weeks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .wk {
+      background: var(--card2);
+      border: 1px solid #353b4d;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.3px;
+    }
+    .wk b { color: var(--blue); display: block; margin-bottom: 5px; font-size: 13.8px; }
+    .wk ul { margin: 0; padding-left: 16px; color: #dcd6ca; }
+    .wk li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+    th { color: var(--gold); font-weight: 800; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>⚡ OPCT OS · ELDO · 13 AI 직원 — 3개월 수익화 통합 실행 설계서</h1>
+      <p><b>OPCT OS(opctai)</b>의 기획·검증 두뇌, <b>ELDO</b>의 실전 브라우저 자동화·보안 승인, <b>13명 AI 직원</b>의 전문 제작 역량을 결합해 12주 안에 매출을 만드는 상세 설계서입니다.</p>
+      <div class="stack-row">
+        <div class="stack-card"><b>🧠 OPCT OS (`1130_opctai`) 역할</b>• <code>진화 규칙(Evolve)</code>으로 브랜드·코드 규격 고정<br>• <code>검증 모드(Producer→Reviewer)</code>로 기획/결제 로직 결함 사전 제거<br>• <code>calls.jsonl</code>로 모델 비용·응답 속도 추적</div>
+        <div class="stack-card"><b>🌐 ELDO (`0.7.41`) 역할</b>• 멀티 계정 분리 + <code>Human-in-the-loop</code> 안전 로그인/결제<br>• <code>cab clip</code> 경쟁사·유튜브 리서치 자동 수집<br>• <code>리드캣/리드곰/Spec-Kit</code> 확장으로 SNS·상품 작업 가속</div>
+        <div class="stack-card"><b>💳 글로벌+국내 듀얼 결제 설계</b>• <b>국내(KRW)</b>: 토스페이먼츠(카드·카카오페이·정기빌링)<br>• <b>해외(USD/JPY/EUR)</b>: <b>PayPal</b>(직접 Checkout/Subscriptions/Invoice) + <b>Paddle·Polar</b>(내장 PayPal + MoR 세금 자동 대행)<br>• 국가/통화 자동 분기 → 단일 DB/웹훅 통합</div>
+      </div>
+    </section>
+
+    <nav id="tabs" class="tabs"></nav>
+    <main id="panel" class="panel"></main>
+  </div>
+
+  <script>
+    const ITEMS = [
+      {
+        tab: "1. 셀러 상품컷+쇼츠 패키지",
+        title: "아이템 1. 소상공인·셀러용「상품 사진 + 쇼핑 쇼츠」자동 제작 대행 & 셀프 툴",
+        subtitle: "스마트스토어·쿠팡 셀러가 폰 사진만 보내면 라벨 보존 스튜디오 컷 + 9:16 쇼핑 쇼츠를 납품하는 고전환 캐시카우",
+        revenue: "목표: 월 150~400만 원 (건당 3.9만 / 월 19만)",
+        crew: ["🔍 사업 분석", "📸 상품 사진", "🎬 모션그래픽", "🎥 영상 편집", "🎨 이미지", "📣 마케터(8인)", "🧾 세무"],
+        plan: [
+          "타겟: 촬영·편집 인력이 없는 쿠팡·스마트스토어·자사몰 1인 셀러",
+          "핵심 가치: 원본 상품 라벨 픽셀은 100% 유지한 채 스튜디오 배경 + 쇼핑 쇼츠까지 원스톱 납품",
+          "OPCT 활용: OPCT <code>진화 규칙</code>에 '국내 오픈마켓 규격(860px/1000px)·과장광고 금지' 등록 후 카피 생성"
+        ],
+        procedure: [
+          "1) ELDO(<code>cab clip</code>) + 🔍 <code>analyst</code>로 쿠팡/유튜브 쇼핑 쇼츠 인기 포맷 20개 수집·분석",
+          "2) 📸 <code>product-photo</code>로 셀러 폰 사진 → 스튜디오 컷 5종 자동 생성",
+          "3) 🎬 <code>motion</code> + 🎥 <code>video-motion</code>으로 상품 특징 자막이 들어간 15초 9:16 쇼츠 렌더링",
+          "4) 🎨 <code>image</code>로 유튜브 쇼핑/인스타 릴스 썸네일 생성",
+          "5) 2개월 차부터 웹 업로드 폼(<code>developer</code>)에 위 파이프라인 연결해 셀프 SaaS 전환"
+        ],
+        marketing: [
+          "📣 <code>marketer</code>(8인 팀)로 쓰레드·인스타·셀러 카페에 Before/After 비교 영상 매일 업로드",
+          "첫 고객 10명에게 '1상품 무료 샘플' 제공 → 결과물 확인 후 유료 패키지 전환",
+          "유튜브 쇼츠에 제작 과정 타임랩스 올려 인바운드 외주 문의 확보"
+        ],
+        payment: [
+          "국내(KRW): 1~4주 차 <b>토스 링크페이</b>(₩39,000) → 5주 차 이후 <b>토스페이먼츠</b> 단건·정기빌링(₩190,000/월)",
+          "해외(USD/JPY/EUR): <b>Paddle</b> 또는 <b>Polar</b> (MoR 방식으로 해외 카드·Apple Pay·PayPal + 각국 부가세 자동 처리, $29 단건 / $149/월 구독)",
+          "국가/통화 분기: 접속 국가·통화 선택에 따라 KRW는 토스, 해외 통화는 Paddle/Polar 체크아웃으로 라우팅 후 단일 DB <code>orders</code> 테이블에 통합 기록",
+          "세금/정산: 🧾 <code>accountant</code>가 국내 PG(토스)와 해외 MoR(Paddle/Polar) 정산 인보이스를 매월 자동 합산"
+        ],
+        maintenance: [
+          "이미지/영상 생성은 로컬 ComfyUI + GPU 우선 처리로 API 원가 거의 0원 유지",
+          "납품 폴더 자동 백업 및 고객 피드백 1회 무료 수정 템플릿화",
+          "OPCT <code>calls.jsonl</code>로 카피 생성 토큰 비용 주간 점검"
+        ],
+        schedule: [
+          { w: "Week 1~2 (기반·샘플)", items: ["OPCT 진화 규칙 세팅", "가상 상품 5종 Before/After 포트폴리오 제작", "토스 링크페이 결제 링크 준비"] },
+          { w: "Week 3~4 (첫 매출)", items: ["크몽·쓰레드·셀러 커뮤니티 홍보 시작", "무료 체험 5곳 → 유료 건당 결제 5건 이상 확보"] },
+          { w: "Week 5~8 (자동화 웹)", items: ["셀러 업로드 웹폼 + 토스페이먼츠 연동", "쇼츠+상품컷 월 구독 상품(19만 원) 출시"] },
+          { w: "Week 9~12 (스케일업)", items: ["월 정액 고객 15곳 달성", "accountant로 월말 정산·세무 마감 자동화"] }
+        ]
+      },
+      {
+        tab: "2. 니치 유료 진단 SaaS",
+        title: "아이템 2. 1회 소액 결제형「니치 AI 진단·리포트」마이크로 SaaS",
+        subtitle: "AI 사주/궁합 · 브랜드 네이밍 · 쓰레드/블로그 글 진단처럼 1분 만에 유료 웹/PDF 리포트를 파는 구조",
+        revenue: "목표: 월 100~300만 원 (건당 4,900~9,900원 / $7)",
+        crew: ["🔍 사업 분석", "🛠️ 개발", "✍️ 글쓰기", "🎨 이미지", "🌍 번역 현지화", "🧾 세무"],
+        plan: [
+          "타겟: 구독 피로감 없이 지금 당장 답이 필요한 일반 소비자/크리에이터",
+          "핵심 구조: 무료 3줄 요약 미리보기 → 전체 상세 리포트 잠금 해제 소액 결제(₩4,900~₩9,900)",
+          "OPCT 활용: <code>검증 모드(Producer→Reviewer)</code>로 리포트 논리·환각 오류를 2차 검증해 품질 극대화"
+        ],
+        procedure: [
+          "1) 🔍 <code>analyst</code> + ELDO로 잘 팔리는 국내외 유료 진단 사이트 5곳의 결제 직전 UX 해부",
+          "2) OPCT(<code>gemini-4-argon</code> + 검증 모드)로 리포트 프롬프트 아키텍처 설계",
+          "3) 🛠️ <code>developer</code>로 Next.js/Node 웹앱 + DB + 결제 잠금 해제 + PDF 다운로드 구현",
+          "4) 🎨 <code>image</code>로 결과 공유용 카드 이미지 생성(바이럴 유도)",
+          "5) 🌍 <code>localizer</code>로 영어·일본어·스페인어 네이티브 현지화 버전 추가 배포"
+        ],
+        marketing: [
+          "✍️ <code>writer</code>로 쓰레드·네이버 블로그에 '무료 미니 테스트' 후기형 콘텐츠 발행",
+          "결과 페이지 하단에 '친구와 비교하기 / 공유 카드 저장' 버튼으로 자연 바이럴",
+          "일본·미국 X/Reddit에 <code>localizer</code> 현지화 버전 런칭"
+        ],
+        payment: [
+          "국내(KRW): <b>토스페이먼츠</b> (카드·카카오페이·토스페이 단건 결제 ₩4,900~₩9,900)",
+          "해외(USD/JPY/EUR): <b>Paddle</b>(<code>PricePreview</code>로 국가별 현지 통화 자동 표시) 또는 <b>Polar</b> · <b>Stripe</b> ($5~$9 단건 / 크레딧팩, Apple Pay·Google Pay 지원)",
+          "통합 웹훅 처리: 토스 승인 콜백 + Paddle/Polar 웹훅이 동일한 백엔드 주문 테이블에서 <code>unlocked = true</code>로 즉시 잠금 해제",
+          "해외 세무 부담 제로: Paddle/Polar는 MoR(판매대행자)이므로 유럽 VAT·미국 주세 등을 플랫폼이 자동 납부 후 순수익만 정산"
+        ],
+        maintenance: [
+          "OPCT <code>calls.jsonl</code>로 건당 AI 원가(목표 50원 이하) 대 매출 마진율 모니터링",
+          "🛠️ <code>developer</code> 주간 점검 루틴으로 결제 웹훅·에러 로그 확인",
+          "🧾 <code>accountant</code>로 국내/해외 PG 매출 정산 자동 분류"
+        ],
+        schedule: [
+          { w: "Week 1~2 (설계·MVP)", items: ["경쟁사 5곳 해부(analyst)", "OPCT 검증 모드로 리포트 엔진 설계", "웹앱 MVP 개발(developer)"] },
+          { w: "Week 3~4 (결제·오픈)", items: ["토스페이먼츠 단건 결제 연동", "무료 테스트 공개 및 지인/커뮤니티 피드백 반영"] },
+          { w: "Week 5~8 (국내 바이럴)", items: ["writer + image로 쓰레드/블로그 유입 확대", "전환율 A/B 테스트 및 단가 최적화"] },
+          { w: "Week 9~12 (글로벌)", items: ["localizer로 영·일·스페인어 오픈 + Polar 결제 연동", "해외 유입으로 월 매출 다각화"] }
+        ]
+      },
+      {
+        tab: "3. AI 비서·SNS B2B 대행",
+        title: "아이템 3. 1인 대표·강사용「OPCT + ELDO 24시간 AI 비서」세팅 & 월간 운영 대행",
+        subtitle: "고객 PC에 OPCT·ELDO·AI 직원을 세팅해 주고 매월 SNS·글쓰기·세무 정리까지 맡아주는 고단가 B2B 모델",
+        revenue: "목표: 월 200~500만 원 (세팅 30만 + 월 25만 관리)",
+        crew: ["📊 발표 자료", "🛠️ 개발", "📣 마케터(8인)", "✍️ 글쓰기", "🧾 세무"],
+        plan: [
+          "타겟: 직원을 뽑기엔 인건비가 부담스러운 1인 기업·학원·병원·쇼핑몰 대표",
+          "핵심 가치: '로그인/결제/최종 게시 승인'은 대표님이 직접 누르는 안전한 AI 비서 시스템 구축",
+          "OPCT 활용: 고객사별 맞춤 <code>진화 규칙</code>(브랜드 톤, 금지어, 답변 형식)을 세팅해 일관된 품질 유지"
+        ],
+        procedure: [
+          "1) 📊 <code>slides</code>로 B2B 영업용 3D 웹 슬라이드 + PDF 제안서 제작",
+          "2) 고객 PC에 ELDO(멀티 계정 분리) + OPCT OS(<code>opctai</code>) + 맞춤 확장 설치",
+          "3) ✍️ <code>writer</code>에 고객 말투 견본 학습 → 📣 <code>marketer</code>가 매일 쓰레드/인스타/유튜브 초안 작성",
+          "4) 🛠️ <code>developer</code>로 고객별 맞춤 스크립트(일일 리포트, 알림) 연결",
+          "5) 월말마다 🧾 <code>accountant</code>로 고객 영수증·카드 내역 정리 리포트 제공"
+        ],
+        marketing: [
+          "유튜브·쓰레드에 '내 PC에서 24시간 일하는 AI 비서 실전 데모' 영상 업로드",
+          "제안서(<code>slides</code>)와 무료 30분 진단 미팅으로 고단가 B2B 계약 전환",
+          "기존 고객 추천 시 1개월 관리비 할인 리퍼럴 프로그램"
+        ],
+        payment: [
+          "국내(KRW): 초기 세팅비(₩300,000) 세금계산서·토스 일시불 + 월 관리비(₩250,000/월) <b>토스페이먼츠 정기빌링</b>",
+          "해외 고객/교민·글로벌 법인(USD): <b>Paddle</b> 또는 <b>Stripe Billing</b> 인보이스/구독($250 세팅 + $199/월)으로 해외 법인카드·ACH·PayPal 수금",
+          "다국어 결제 페이지(<code>localizer</code>) + 계약서/인보이스 자동 발행"
+        ],
+        maintenance: [
+          "ELDO 업데이트 후 확장 유지/점검 스크립트 제공 및 원격 지원",
+          "고객 계정 보안 원칙 준수(비밀번호 비저장, ELDO 프로필 로컬 격리)",
+          "🧾 <code>accountant</code>로 매월 고객사별 세금계산서·매출 장부 마감"
+        ],
+        schedule: [
+          { w: "Week 1~2 (상품화)", items: ["B2B 제안서(slides) 및 표준 세팅 매뉴얼 완성", "데모 영상 2편 촬영/제작"] },
+          { w: "Week 3~4 (파일럿 3곳)", items: ["할인가 파일럿 고객 3곳 세팅 완료", "실사용 피드백으로 세팅 시간 1시간 이내 단축"] },
+          { w: "Week 5~8 (정기구독화)", items: ["월 25만 원 리테이너 계약 8곳 확보", "OPCT 진화 규칙 고객별 템플릿화"] },
+          { w: "Week 9~12 (팀 확장)", items: ["월 관리 고객 15곳(월 375만+) 안정화", "주간 자동 리포트 루틴 정착"] }
+        ]
+      },
+      {
+        tab: "4. 3D·모션·XR 에이전시",
+        title: "아이템 4. 스타트업·브랜드용「3D 웹 쇼룸 + 모션 랜딩 + PPT」제작 & 템플릿 판매",
+        subtitle: "Three.js 3D 웹, Meta Quest AR/XR 쇼룸, 3D 모션 PPT를 납품하고, 뼈대를 글로벌 템플릿으로 2차 판매",
+        revenue: "목표: 월 150~350만 원 (외주 80만+ / 템플릿 $39)",
+        crew: ["🧊 3D 웹", "🥽 XR/AR", "📊 발표 자료", "🎬 모션그래픽", "🌍 번역 현지화", "🎨 이미지"],
+        plan: [
+          "타겟: IR 발표를 앞둔 스타트업, 신제품 런칭 브랜드, 차별화된 랜딩페이지가 필요한 크리에이터",
+          "이중 수익: 1차 고단가 외주 납품(50~150만) + 2차 범용 템플릿 글로벌 스토어 판매($29~$49)",
+          "OPCT 활용: OPCT <code>검증 모드</code>로 Three.js 쉐이더·반응형 성능·WebXR 호환성 체크리스트 검수"
+        ],
+        procedure: [
+          "1) 🧊 <code>three</code>로 브랜드 로고·제품이 회전하는 인터랙티브 3D 웹 랜딩 제작",
+          "2) 🥽 <code>xr</code>로 Meta Quest 3 패스스루 AR + 데스크톱 3D 동시 지원 쇼룸 구현",
+          "3) 📊 <code>slides</code>로 3D 모션 웹 슬라이드 + 실제 <code>.pptx</code> 파일 동시 생성",
+          "4) 🎬 <code>motion</code> + 🎨 <code>image</code>로 홍보용 15초 모션 쇼츠 & 썸네일 패키지 제작",
+          "5) 🌍 <code>localizer</code>로 영문 문서·데모 페이지 제작 후 해외 마켓 등록"
+        ],
+        marketing: [
+          "X(트위터)·유튜브·쓰레드에 '코드 몰라도 만드는 3D 웹 쇼룸' 시각적 임팩트 릴스/쇼츠 배포",
+          "스타트업 커뮤니티·디스콰이엇·Product Hunt에 데모 링크 공유",
+          "포트폴리오 사이트에 실시간 3D 인터랙티브 샘플 3종 공개"
+        ],
+        payment: [
+          "국내 외주(KRW): 크몽 / <b>토스페이먼츠</b> (선금 50% + 잔금 50%)",
+          "해외 외주·글로벌 템플릿(USD/EUR/JPY): <b>Paddle</b> · <b>Polar</b> · <b>Lemon Squeezy</b> ($29~$79 템플릿 디지털 다운로드 + $600~1,200 마일스톤 인보이스)",
+          "해외 구매자에게도 현지 통화 가격 자동 노출 및 글로벌 세금 영수증 자동 발송"
+        ],
+        maintenance: [
+          "정적 HTML/JS/Three.js 번들로 납품해 월 서버 유지비 0원",
+          "고객 요청 시 컬러/텍스트만 교체하는 유지보수 옵션(건당 10만 원) 제공",
+          "템플릿 구매자용 3분 커스터마이징 가이드 문서 동봉"
+        ],
+        schedule: [
+          { w: "Week 1~2 (쇼케이스)", items: ["3D 웹 랜딩 + XR 쇼룸 + 모션 PPT 샘플 3종 완성", "모션 쇼케이스 쇼츠 공개"] },
+          { w: "Week 3~4 (첫 외주)", items: ["스타트업/브랜드 외주 1~2건 수주", "실제 납품 및 레퍼런스 확보"] },
+          { w: "Week 5~8 (템플릿화)", items: ["납품 코드에서 민감 정보 제거 후 범용 템플릿 3종 패키징", "localizer로 영문 가이드 작성"] },
+          { w: "Week 9~12 (글로벌 런칭)", items: ["Gumroad/Polar에 템플릿 5종 등록", "외주 + 패시브 템플릿 매출 병행"] }
+        ]
+      },
+      {
+        tab: "5. 브라우저 확장+작업실 SaaS",
+        title: "아이템 5. 니치 플랫폼 전용「ELDO/크롬 확장 + 작업실」구독 SaaS",
+        subtitle: "리드곰·리드캣처럼 특정 사이트(쓰레드·쿠팡·네이버·구인구직 등) 반복 업무를 1/10로 줄이는 확장 프로그램",
+        revenue: "목표: 월 100~300만 원 (월 9,900~19,000원 × 100명+)",
+        crew: ["🔍 사업 분석", "🛠️ 개발", "🎥 영상 편집", "✍️ 글쓰기", "📣 마케터(8인)", "🧾 세무"],
+        plan: [
+          "타겟: 매일 같은 웹 플랫폼에서 수작업(수집·정리·초안 작성)을 반복하는 셀러/마케터/직장인",
+          "핵심 전략: 무료 기능으로 설치자 200~500명 빠르게 모은 뒤, 프로 기능(대량 수집·AI 연동) 월 구독 전환",
+          "OPCT 활용: OPCT <code>진화 규칙</code>에 Manifest V3 보안 규격·DOM 방어 로직을 고정해 안정적 코드 생성"
+        ],
+        procedure: [
+          "1) 🔍 <code>analyst</code>로 타겟 플랫폼 유저들의 가장 짜증나는 반복 수작업 1가지 선정",
+          "2) 🛠️ <code>developer</code>로 Manifest V3 확장 + 로컬/웹 작업실 + 라이선스 키 인증 API 구현",
+          "3) OPCT <code>검증 모드</code>로 DOM 선택자 예외 처리 및 크롬 스토어 심사 정책 검수",
+          "4) 🎥 <code>video-motion</code>으로 실제 브라우저에서 클릭 3번으로 끝나는 30초 시연 영상 제작",
+          "5) 크롬 웹스토어 등록 + ELDO 사용자 확장 배포"
+        ],
+        marketing: [
+          "✍️ <code>writer</code>로 해당 플랫폼 유저들이 모이는 커뮤니티에 '노가다 10분→10초 줄인 툴' 스토리 배포",
+          "📣 <code>marketer</code>로 쓰레드·유튜브 쇼츠에 시연 영상 반복 노출",
+          "확장 프로그램 내 '친구 추천 시 프로 7일 무료' 기능 탑재"
+        ],
+        payment: [
+          "국내(KRW): <b>토스페이먼츠</b> 정기결제 (월 ₩9,900 얼리버드 → ₩19,000 정규)",
+          "해외(USD/JPY/EUR): <b>Paddle</b> 또는 <b>Polar</b> 글로벌 구독 (결제 완료 시 자동 라이선스 키 발급 + 해외 부가세 자동 정산, $9~$15/월)",
+          "통합 라이선스 서버: 토스 빌링/Paddle·Polar 웹훅 모두 동일한 <code>licenses</code> 테이블에 키 발급·만료일 동기화"
+        ],
+        maintenance: [
+          "타겟 웹사이트 DOM 구조 변경 시 원격 셀렉터 JSON만 수정해 스토어 재심사 없이 즉시 복구",
+          "🛠️ <code>developer</code> 주간 에러 로그 점검 및 사용자 피드백 패치",
+          "🧾 <code>accountant</code>로 월 구독 매출·PG 수수료 정산 마감"
+        ],
+        schedule: [
+          { w: "Week 1~2 (MVP 개발)", items: ["타겟 수작업 1개 선정(analyst)", "핵심 확장 MVP 구현 및 검증(developer+OPCT)"] },
+          { w: "Week 3~4 (무료 배포)", items: ["크롬 웹스토어 심사 통과 + 시연 영상(video-motion) 공개", "초기 무료 유저 100명 확보"] },
+          { w: "Week 5~8 (유료 전환)", items: ["프로 기능 + Polar/토스 라이선스 결제 연동", "얼리버드 월 9,900원 유료 구독 30명 달성"] },
+          { w: "Week 9~12 (성장)", items: ["유저 피드백 기반 기능 2종 추가", "유료 구독자 100명+ 달성 및 유지보수 자동화"] }
+        ]
+      },
+      {
+        tab: "📊 OPCT·ELDO·13인 전체 배치표",
+        isMatrix: true
+      }
+    ];
+
+    let activeIdx = 0;
+    const tabsEl = document.getElementById("tabs");
+    const panelEl = document.getElementById("panel");
+
+    function renderMatrix() {
+      const rows = [
+        ["1. 🛠️ 개발 직원 (developer)", "웹앱·확장·DB·결제 웹훅·배포·주간 점검", "OPCT 검증 모드 + ELDO 테스트", "아이템 2, 3, 5"],
+        ["2. 🧾 세무 직원 (accountant)", "홈택스·카드·PG 정산 영수증 자동 마감", "ELDO 로그인 세션 수집", "아이템 1, 2, 3, 5"],
+        ["3. 📣 마케터 직원 (marketer 8인)", "유튜브·인스타·쓰레드·X 자동 배포/댓글", "ELDO 멀티 계정 + Human 승인", "아이템 1, 3, 5"],
+        ["4. ✍️ 글쓰기 직원 (writer)", "트렌드 리서치·내 말투 바이럴/후기 작성", "OPCT 진화 규칙(말투 고정)", "아이템 2, 3, 5"],
+        ["5. 🔍 사업 분석 직원 (analyst)", "경쟁 사이트 수익 구조·결제 UX 해부", "ELDO cab clip 수집 분석", "아이템 1, 2, 5"],
+        ["6. 🎨 이미지 직원 (image)", "무료 로컬 ComfyUI/브라우저 썸네일·배너", "ELDO Gemini/로컬 연동", "아이템 1, 2, 4"],
+        ["7. 📊 발표 자료 직원 (slides)", "3D 모션 웹 슬라이드 + .pptx 제안서", "OPCT 구조화 개요 작성", "아이템 3, 4"],
+        ["8. 🧊 3D 웹 직원 (three)", "Three.js 3D 인터랙티브 랜딩·쇼룸", "OPCT 코드 리뷰 + ELDO 확인", "아이템 4"],
+        ["9. 🎬 모션그래픽 직원 (motion)", "83종 씬 기반 16:9·9:16 홍보 쇼츠 제작", "OPCT 대본 생성", "아이템 1, 4"],
+        ["10. 🎥 영상 편집 직원 (video-motion)", "얼굴 회피 80종 모션 자막·시연 영상 편집", "ELDO 화면 녹화 + 자막", "아이템 1, 5"],
+        ["11. 🥽 XR 직원 (xr)", "Meta Quest 3 패스스루 AR · VR 쇼룸", "OPCT WebXR 검증", "아이템 4"],
+        ["12. 📸 상품 사진 직원 (product-photo)", "원본 라벨 보존 스튜디오 상품컷 제작", "로컬 무료 이미지 파이프라인", "아이템 1"],
+        ["13. 🌍 번역 직원 (localizer)", "영·일·스페인어 네이티브 현지화(글로벌)", "OPCT 현지화 톤 규칙", "아이템 2, 4"]
+      ];
+      panelEl.innerHTML = `
+        <div class="item-head">
+          <div>
+            <h2>OPCT OS · ELDO · 13명 AI 직원 통합 배치표</h2>
+            <p>13명의 AI 직원 전원이 5개 수익화 아이템의 기획·개발·마케팅·결제·유지보수에 빈틈없이 배치되어 있습니다.</p>
+          </div>
+          <span class="rev-badge">13 / 13 전원 가동</span>
+        </div>
+        <table>
+          <thead><tr><th>AI 직원</th><th>핵심 실행 역할</th><th>OPCT · ELDO 연동 포인트</th><th>투입 아이템</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody>
+        </table>
+      `;
+    }
+
+    function render() {
+      tabsEl.innerHTML = "";
+      ITEMS.forEach((it, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `tab-btn ${idx === activeIdx ? "active" : ""}`;
+        b.textContent = it.tab;
+        b.onclick = () => { activeIdx = idx; render(); };
+        tabsEl.append(b);
+      });
+
+      const it = ITEMS[activeIdx];
+      if (it.isMatrix) return renderMatrix();
+
+      panelEl.innerHTML = `
+        <div class="item-head">
+          <div>
+            <h2>${it.title}</h2>
+            <p>${it.subtitle}</p>
+          </div>
+          <span class="rev-badge">${it.revenue}</span>
+        </div>
+        <div class="crew-row">
+          <span class="crew-label">투입 AI 직원:</span>
+          ${it.crew.map(c => `<span class="crew-tag">${c}</span>`).join("")}
+        </div>
+        <div class="grid">
+          <div class="box"><h3 class="c-plan">💡 1. 기획 (타겟 · 가치 · OPCT 규칙)</h3><ul>${it.plan.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+          <div class="box"><h3 class="c-proc">⚙️ 2. 구현 계획 & 실행 절차</h3><ul>${it.procedure.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+          <div class="box"><h3 class="c-mkt">📣 3. 마케팅 & 고객 확보</h3><ul>${it.marketing.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+          <div class="box"><h3 class="c-pay">💳 4. 결제 시스템 & 정산</h3><ul>${it.payment.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+          <div class="box"><h3 class="c-ops">🔧 5. 유지보수 & 세무 운영</h3><ul>${it.maintenance.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+        </div>
+        <div class="schedule">
+          <h3>📅 6. 12주(3개월) 상세 실행 일정</h3>
+          <div class="weeks">
+            ${it.schedule.map(s => `<div class="wk"><b>${s.w}</b><ul>${s.items.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
